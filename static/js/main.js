@@ -222,5 +222,103 @@ document.addEventListener('DOMContentLoaded', () => {
         statNumbers.forEach(el => observer.observe(el));
     }
 
+    // WhatsApp-style Profile Photo Viewer (event-delegated for AJAX-updated cards)
+    const photoModal = document.getElementById('global-photo-modal');
+    if (photoModal) {
+        const photoTitle = document.getElementById('photo-viewer-name');
+        const photoImg = document.getElementById('photo-viewer-img');
+        const photoFallback = document.getElementById('photo-viewer-fallback');
+        const photoActions = document.getElementById('photo-viewer-actions');
+        const photoClose = document.getElementById('photo-viewer-close');
+
+        function closePhotoModal() {
+            photoModal.close();
+        }
+
+        photoModal.addEventListener('close', () => {
+            document.body.style.overflow = '';
+            photoActions.replaceChildren();
+            photoActions.hidden = true;
+            triggerElement?.focus();
+        });
+
+        let triggerElement;
+        function openPhotoModal(trigger) {
+            const name = trigger.dataset.photoName || 'Profile Photo';
+            const src = trigger.dataset.photoSrc || '';
+            const initial = (trigger.dataset.photoInitial || name.charAt(0) || '?').toUpperCase();
+            const uploadTarget = trigger.dataset.photoUploadTarget || '';
+            const editUrl = trigger.dataset.photoEditUrl || '';
+
+            photoTitle.textContent = name;
+            photoFallback.textContent = initial;
+            if (src) {
+                photoImg.src = src;
+                photoImg.alt = name;
+                photoImg.hidden = false;
+                photoFallback.hidden = true;
+            } else {
+                photoImg.removeAttribute('src');
+                photoImg.hidden = true;
+                photoFallback.hidden = false;
+            }
+
+            photoActions.replaceChildren();
+            if (uploadTarget) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'neu-btn neu-btn-primary';
+                btn.textContent = src ? 'Change Photo' : 'Upload Photo';
+                btn.addEventListener('click', () => {
+                    closePhotoModal();
+                    document.getElementById(uploadTarget)?.click();
+                });
+                photoActions.append(btn);
+                photoActions.hidden = false;
+            } else if (editUrl) {
+                const link = document.createElement('a');
+                link.href = editUrl;
+                link.className = 'neu-btn neu-btn-primary';
+                link.textContent = src ? 'Change Photo' : 'Upload Photo';
+                photoActions.append(link);
+                photoActions.hidden = false;
+            } else {
+                photoActions.hidden = true;
+            }
+
+            triggerElement = trigger;
+            photoModal.showModal();
+            document.body.style.overflow = 'hidden';
+            photoClose.focus();
+        }
+
+        document.addEventListener('click', (e) => {
+            const trigger = e.target.closest('[data-photo-viewer]');
+            if (trigger) {
+                e.preventDefault();
+                e.stopPropagation();
+                openPhotoModal(trigger);
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-photo-viewer]')) {
+                e.preventDefault();
+                openPhotoModal(e.target);
+            }
+        });
+
+        photoImg.addEventListener('error', () => {
+            photoImg.hidden = true;
+            photoFallback.hidden = false;
+        });
+        photoClose.addEventListener('click', closePhotoModal);
+        photoModal.addEventListener('click', (e) => {
+            if (e.target === photoModal || e.target.classList.contains('photo-viewer-body')) {
+                closePhotoModal();
+            }
+        });
+    }
+
     console.log('%c✨ Tuition Connect loaded', 'color: #6c5ce7; font-weight: bold; font-size: 14px;');
 });

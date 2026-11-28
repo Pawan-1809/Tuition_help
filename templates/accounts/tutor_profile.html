@@ -86,8 +86,16 @@ Tuition Connect{% endblock %} {% block content %}
         "
       >
         <div
-          class="tutor-card-avatar neu-avatar-xl"
-          style="font-size: var(--text-4xl)"
+          class="tutor-card-avatar neu-avatar-xl avatar-clickable"
+          style="font-size: var(--text-4xl); position:relative;"
+          role="button"
+          tabindex="0"
+          data-photo-viewer
+          data-photo-name="{{ profile.user.full_name }}"
+          data-photo-initial="{{ profile.user.full_name|first|upper }}"
+          data-photo-src="{% if profile.profile_photo %}{{ profile.profile_photo.url }}{% endif %}"
+          data-photo-edit-url="{% url 'accounts:onboarding' step=1 %}"
+          title="Click to view full photo"
         >
           {% if profile.profile_photo %}
           <img
@@ -101,6 +109,9 @@ Tuition Connect{% endblock %} {% block content %}
             "
           />
           {% else %} {{ profile.user.full_name|first|upper }} {% endif %}
+          <div style="position:absolute;bottom:4px;right:4px;background:var(--accent-primary);border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;opacity:0.9;">
+            <i data-lucide="zoom-in" style="width:11px;height:11px;color:#fff;"></i>
+          </div>
         </div>
 
         <div style="flex: 1; min-width: min(100%, 250px)">
@@ -263,7 +274,7 @@ Tuition Connect{% endblock %} {% block content %}
             {% if profile.teaching_method == 'coaching' %}COACHING CENTRE ADDRESS{% else %}TEACHING LOCALITY{% endif %}
           </h4>
           <p style="margin: 0">
-            {{ profile.address|default:"Location not added." }}
+            {% if profile.coaching_address_line and profile.teaching_method == 'coaching' %}{{ profile.coaching_address_line }}<br>{% endif %}{{ profile.address|default:"Location not added." }}
           </p>
         </div>
       </div>

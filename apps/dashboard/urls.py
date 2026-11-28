@@ -1,5 +1,3 @@
-# URLs ki routing yahan par hai
-
 """
 Dashboard URL Configuration
 """

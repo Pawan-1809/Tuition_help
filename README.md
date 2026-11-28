@@ -145,7 +145,6 @@ GOOGLE_CLIENT_SECRET=
 RAZORPAY_KEY_ID=
 RAZORPAY_KEY_SECRET=
 RAZORPAY_WEBHOOK_SECRET=
-RAZORPAY_REGISTRATION_FEE=499
 
 OTP_EXPIRY_SECONDS=300
 GEOAPIFY_API_KEY=
@@ -222,8 +221,8 @@ Set the build command to `bash build.sh` and start command to `bash start.sh`. B
 
 - Set `DATABASE_URL` to the existing PostgreSQL database, `DJANGO_SETTINGS_MODULE=config.settings.production`, a strong `DJANGO_SECRET_KEY` and `DJANGO_ALLOWED_HOSTS` for the public domain. The application uses Django Channels for WebSocket chat.
 - Set `REDIS_URL` when running multiple instances so sessions and chat messages work across workers. For uploaded photos set `MEDIA_ROOT` to a persistent disk mount.
-- For live checkout set `RAZORPAY_KEY_ID` (live key), `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` and `RAZORPAY_REGISTRATION_FEE` (whole rupees, default 499). Configure automatic capture and subscribe the HTTPS endpoint `/payments/webhook/` to `payment.captured` and `payment.failed` in the live merchant dashboard. Put secrets in Render environment settings. [Razorpay integration](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/)
-- Location search and reverse lookup default to Photon with OpenStreetMap data. The public Photon service is for moderate usage with no availability guarantee. Configure `GEOAPIFY_API_KEY` for its commercial free tier or `PHOTON_BASE_URL` for a dedicated Photon instance. GPS requires HTTPS or localhost and browser permission. [Photon](https://github.com/komoot/photon) · [Geoapify](https://www.geoapify.com/address-autocomplete/)
+- For live checkout set `RAZORPAY_KEY_ID` (live key), `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET`. Tutor publication costs a fixed ₹49 once. Collections settle to the bank account linked to the live Razorpay merchant. Configure automatic capture and subscribe the HTTPS endpoint `/payments/webhook/` to `payment.captured` and `payment.failed` in the live merchant dashboard. Put secrets in Render environment settings. [Razorpay integration](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/)
+- Indian PIN and postal locality lookup includes the [GeoNames India postal dataset](https://download.geonames.org/export/zip/IN.zip) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Refresh `apps/accounts/data/geonames-IN.zip` from that URL. Postal coordinates describe an approximate area. Street search uses Photon (OpenStreetMap) or an optional `GEOAPIFY_API_KEY`. Set `PHOTON_BASE_URL` to use a dedicated instance. Browser location requires HTTPS or localhost and permission. A device pin can be selected when reverse geocoding is unavailable.
 - SMS sign-in and password recovery use `SMS_PROVIDER_SID`, `SMS_PROVIDER_AUTH_TOKEN` and `SMS_PROVIDER_PHONE`. Use a sender and route enabled for the countries you serve. For Indian recipients, check the sender registration and template requirements of your route. [Twilio India SMS guidelines](https://www.twilio.com/en-us/guidelines/in/sms)
 - Password users enable recovery under **My Profile → Verify your mobile number** with their current password and an SMS code. **Forgot your password?** on the sign-in screen sends a separate, browser-bound code to that verified number. The default expiry is five minutes.
 

@@ -8,11 +8,19 @@
         <!-- Header -->
         <div style="border-bottom: 2px solid var(--bg-darker); padding-bottom: var(--space-4); margin-bottom: var(--space-4); display: flex; align-items: center; justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: var(--space-3);">
-                <div class="tutor-avatar" style="width: 48px; height: 48px; min-width: 48px;">
-                    {% if other_user.avatar_url %}
-                        <img src="{{ other_user.avatar_url }}" alt="{{ other_user.full_name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
-                    {% elif other_user.tutor_profile.profile_photo %}
+                <div class="tutor-avatar avatar-clickable"
+                     style="width: 48px; height: 48px; min-width: 48px; border-radius: 50%; overflow: hidden;"
+                     role="button"
+                     tabindex="0"
+                     data-photo-viewer
+                     data-photo-name="{{ other_user.full_name }}"
+                     data-photo-initial="{{ other_user.full_name|make_list|first|upper }}"
+                     data-photo-src="{% if other_user.tutor_profile.profile_photo %}{{ other_user.tutor_profile.profile_photo.url }}{% elif other_user.avatar_url and not other_user.is_tutor %}{{ other_user.avatar_url }}{% endif %}"
+                     title="Click to view photo">
+                    {% if other_user.tutor_profile.profile_photo %}
                         <img src="{{ other_user.tutor_profile.profile_photo.url }}" alt="{{ other_user.full_name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
+                    {% elif other_user.avatar_url and not other_user.is_tutor %}
+                        <img src="{{ other_user.avatar_url }}" alt="{{ other_user.full_name }}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">
                     {% else %}
                         <div style="width: 100%; height: 100%; background: var(--accent-gradient); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white;">
                             <span>{{ other_user.full_name|make_list|first|upper }}</span>

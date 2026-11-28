@@ -45,6 +45,77 @@
                 {% csrf_token %}
 
                 {{ form.non_field_errors }}
+
+                {% if step == 1 %}
+                {# ── Step 1: custom layout with photo preview + phone/wa toggle ── #}
+
+                {# Profile Photo (Optional) with WhatsApp-style preview #}
+                <div class="form-group" style="text-align:center; margin-bottom: var(--space-6);">
+                    <label style="display:block; margin-bottom:var(--space-3);">
+                        Profile Photo <span style="color:var(--text-muted); font-weight:400; font-size:var(--text-sm)">(Optional)</span>
+                    </label>
+
+                    <!-- Avatar preview circle -->
+                    <button type="button" id="photo-preview-wrapper" class="tutor-card-avatar neu-avatar-xl avatar-clickable"
+                            data-photo-viewer data-photo-name="{{ profile.user.full_name }}"
+                            data-photo-initial="{{ profile.user.full_name|first|upper }}"
+                            data-photo-src="{% if profile.profile_photo %}{{ profile.profile_photo.url }}{% endif %}"
+                            data-photo-upload-target="id_profile_photo" aria-label="View profile photo">
+                        <span id="photo-initials"{% if profile.profile_photo %} hidden{% endif %}>{{ profile.user.full_name|first|upper }}</span>
+                        <img id="photo-preview-img" {% if profile.profile_photo %}src="{{ profile.profile_photo.url }}"{% else %}hidden{% endif %} alt="">
+                    </button>
+                    {{ form.profile_photo }}
+                    {% if form.profile_photo.errors %}
+                    <ul class="errorlist">{% for e in form.profile_photo.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+                    {% endif %}
+                    <span class="helptext">Your initial appears until you add a photo.</span>
+                </div>
+
+                {# Age & Gender side by side #}
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:var(--space-4); margin-bottom:var(--space-4);">
+                    <div class="form-group" style="margin-bottom:0">
+                        <label for="{{ form.age.id_for_label }}">{{ form.age.label }}</label>
+                        {{ form.age }}
+                        {% if form.age.errors %}<ul class="errorlist">{% for e in form.age.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                    <div class="form-group" style="margin-bottom:0">
+                        <label for="{{ form.gender.id_for_label }}">{{ form.gender.label }}</label>
+                        {{ form.gender }}
+                        {% if form.gender.errors %}<ul class="errorlist">{% for e in form.gender.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                </div>
+
+                {% include 'accounts/contact_pair.html' with phone=form.phone_number details=form %}
+
+                {% elif step == 2 %}
+                {# ── Step 2: Qualifications dropdown + extra details ── #}
+                <div class="form-group">
+                    <label for="{{ form.qualifications.id_for_label }}">{{ form.qualifications.label }}</label>
+                    {{ form.qualifications }}
+                    {% if form.qualifications.errors %}<ul class="errorlist">{% for e in form.qualifications.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="id_extra_qualifications">{{ form.extra_qualifications.label }}</label>
+                    {{ form.extra_qualifications }}
+                    {% if form.extra_qualifications.errors %}<ul class="errorlist">{% for e in form.extra_qualifications.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.experience_years.id_for_label }}">{{ form.experience_years.label }}</label>
+                    {{ form.experience_years }}
+                    {% if form.experience_years.errors %}<ul class="errorlist">{% for e in form.experience_years.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.bio.id_for_label }}">{{ form.bio.label }}</label>
+                    {{ form.bio }}
+                    {% if form.bio.help_text %}<span class="helptext">{{ form.bio.help_text }}</span>{% endif %}
+                    {% if form.bio.errors %}<ul class="errorlist">{% for e in form.bio.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+
+                {% else %}
+                {# ── Steps 3 & 4: standard field loop ── #}
                 {% for field in form %}
                 <div class="form-group">
                     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
@@ -57,6 +128,7 @@
                     {% endif %}
                 </div>
                 {% endfor %}
+                {% endif %}
 
                 <div class="onboarding-actions">
                     {% if step > 1 %}
@@ -85,7 +157,40 @@
 {% endblock %}
 
 {% block extra_js %}
-{% if step == 3 %}
+{% if step == 1 %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const photoInput = document.getElementById('id_profile_photo');
+    const previewImg = document.getElementById('photo-preview-img');
+    const initials = document.getElementById('photo-initials');
+    const photoWrapper = document.getElementById('photo-preview-wrapper');
+
+    const saved = photoWrapper.dataset.photoSrc;
+    const clear = document.querySelector('[name="profile_photo-clear"]');
+    let preview;
+
+    function updatePhoto() {
+        if (preview) URL.revokeObjectURL(preview);
+        preview = photoInput.files[0] ? URL.createObjectURL(photoInput.files[0]) : '';
+        const src = preview || (clear?.checked ? '' : saved);
+        photoWrapper.dataset.photoSrc = src;
+        if (src) previewImg.src = src;
+        else previewImg.removeAttribute('src');
+        previewImg.hidden = !src;
+        initials.hidden = Boolean(src);
+    }
+    photoInput.addEventListener('change', () => {
+        if (clear && photoInput.files.length) clear.checked = false;
+        updatePhoto();
+    });
+    clear?.addEventListener('change', () => {
+        if (clear.checked) photoInput.value = '';
+        updatePhoto();
+    });
+
+});
+</script>
+{% elif step == 3 %}
 <script>
 const setting = document.getElementById('id_teaching_method');
 function updateSetting() {
@@ -93,6 +198,7 @@ function updateSetting() {
     const count = document.getElementById('id_student_count');
     count.closest('.form-group').hidden = !coaching;
     count.required = coaching;
+    document.getElementById('id_coaching_address_line').closest('.form-group').hidden = !coaching;
     document.querySelector('.place-picker').closest('.form-group').querySelector('label').textContent =
         coaching ? 'Coaching centre address' : 'Locality where you offer home tuition';
 }

@@ -119,7 +119,7 @@ form.elements.search.addEventListener('input', () => {
         } catch { /* The search button still submits the form when a live request fails. */ }
     }, 450);
 });
-form.addEventListener('submit', event => {
+form.addEventListener('submit', async event => {
     clearTimeout(searchTimer);
     liveRequest?.abort();
     const fields = form.elements;
@@ -130,13 +130,20 @@ form.addEventListener('submit', event => {
     if (fields.lat.value && fields.lng.value && event.submitter?.id !== 'apply-sort') return;
     event.preventDefault();
     statusText.textContent = 'Finding your location…';
-    function unavailable() { statusText.textContent = 'Location unavailable. Allow location access or choose a price sort.'; }
-    if (!navigator.geolocation) return unavailable();
-    navigator.geolocation.getCurrentPosition(({coords}) => {
-        fields.lat.value = coords.latitude.toFixed(3);
-        fields.lng.value = coords.longitude.toFixed(3);
+    const applySort = document.getElementById('apply-sort');
+    applySort.disabled = true;
+    try {
+        const {coords} = await getDevicePosition();
+        if (fields.sort_by.value !== 'distance') return;
+        fields.lat.disabled = fields.lng.disabled = false;
+        fields.lat.value = coords.latitude.toFixed(5);
+        fields.lng.value = coords.longitude.toFixed(5);
         form.requestSubmit();
-    }, unavailable, {timeout: 10000, maximumAge: 60000});
+    } catch (error) {
+        statusText.textContent = error.message + ' You can also sort by monthly fee.';
+    } finally {
+        applySort.disabled = false;
+    }
 });
 </script>
 {% endblock %}

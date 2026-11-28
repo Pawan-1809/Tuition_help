@@ -1,5 +1,3 @@
-# Admin site register yahan kiye hain
-
 """
 Payments Admin Configuration
 """

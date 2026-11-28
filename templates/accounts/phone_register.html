@@ -1,13 +1,12 @@
-<!-- Placeholder: accounts/phone_register.html -->
 {% extends 'base.html' %}
 {% block title %}Complete Registration — Tuition Connect{% endblock %}
 {% block content %}
 <div class="auth-page"><div class="auth-container auth-card">
     <h1>Complete Registration</h1>
-    <p>Phone: {{ phone }}</p>
+
     <form method="post">
         {% csrf_token %}
-        <input type="text" name="full_name" placeholder="Your full name" maxlength="255" required>
+        <div class="form-group"><label for="phone-signup-name">Full name</label><input class="neu-input" id="phone-signup-name" name="full_name" autocomplete="name" value="{{ request.POST.full_name }}" maxlength="255" required></div>
         {% include 'accounts/registration_fields.html' %}
         <button class="neu-btn neu-btn-primary" type="submit">Create Account</button>
     </form>

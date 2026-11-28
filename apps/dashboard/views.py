@@ -1,18 +1,13 @@
-# Views aur business logic idhar hai bhai
-
 """
 Dashboard Views
 ================
 Admin analytics dashboard with chart data endpoints.
 """
 
-import json
 from django.views.decorators.http import require_GET, require_POST
 from django.contrib.auth import get_user_model
 from django.contrib import messages
 from django.shortcuts import render, redirect, get_object_or_404
-
-from .utils import get_all_dashboard_data, get_registration_trend, get_revenue_trend, get_subject_distribution
 
 from .utils import get_all_dashboard_data, get_registration_trend, get_revenue_trend, get_subject_distribution
 

@@ -32,6 +32,7 @@ def home_view(request):
         pass
 
     context = {
+        'registration_fee': settings.RAZORPAY_REGISTRATION_FEE,
         'total_tutors': total_tutors,
         'total_users': total_users,
     }

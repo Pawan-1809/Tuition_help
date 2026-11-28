@@ -3,7 +3,14 @@
   {% for child in widget.subwidgets %}{% include child.template_name with widget=child %}{% endfor %}
   <div class="place-results" role="group" aria-label="Address suggestions" hidden></div>
   </div>
-  <button type="button" class="neu-btn neu-btn-sm locate-place">Use current location</button>
-  <small class="place-status" role="status"></small>
-  <small>Address data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>{% if widget.geoapify %} · <a href="https://www.geoapify.com/">Powered by Geoapify</a>{% endif %}</small>
+  <div style="display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap; margin-top:var(--space-2);">
+    <button type="button" class="neu-btn neu-btn-sm locate-place">
+      <i data-lucide="crosshair" style="width:14px;height:14px;"></i>
+      Use current location
+    </button>
+    <small class="place-status" role="status" style="color:var(--text-muted);"></small>
+  </div>
+  <small style="color:var(--text-muted); font-size:0.75rem; display:block; margin-top:var(--space-1);">
+    Map data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>{% if widget.geoapify %} · <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Powered by Geoapify</a>{% endif %}. Postal areas from <a href="https://www.geonames.org/" target="_blank" rel="noopener">GeoNames</a> use approximate coordinates.
+  </small>
 </div>

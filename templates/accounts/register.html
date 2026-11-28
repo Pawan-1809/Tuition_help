@@ -20,13 +20,12 @@
         {% csrf_token %}
 
         {{ user_form.non_field_errors }}
-        {% for field in user_form %}
-        <div class="form-group">{{ field.label_tag }} {{ field }} {{ field.errors }}</div>
-        {% if field.name == 'phone_number' %}
-        <div class="form-group">{{ role_form.postal_code.label_tag }} {{ role_form.postal_code }} {{ role_form.postal_code.errors }}</div>
-        {% endif %}
-        {% endfor %}
         {% include 'accounts/registration_fields.html' %}
+        {% for field in user_form %}
+          {% if field.name == 'password1' or field.name == 'password2' %}
+          <div class="form-group">{{ field.label_tag }} {{ field }} {{ field.errors }}</div>
+          {% endif %}
+        {% endfor %}
 
         <button
           type="submit"

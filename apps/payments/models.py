@@ -1,5 +1,3 @@
-# Database models yahan set hain bhai
-
 """
 Payment Models
 ===============

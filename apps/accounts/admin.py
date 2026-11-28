@@ -1,5 +1,3 @@
-# Admin site register yahan kiye hain
-
 """
 Accounts Admin Configuration
 """

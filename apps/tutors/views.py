@@ -1,5 +1,3 @@
-# Views aur business logic idhar hai bhai
-
 """
 Tutors Views
 =============

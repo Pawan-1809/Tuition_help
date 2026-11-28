@@ -1,5 +1,3 @@
-# Database models yahan set hain bhai
-
 """
 Accounts Models
 ================
@@ -140,6 +138,7 @@ class TutorProfile(models.Model):
     bio = models.TextField('bio', blank=True, help_text='Short description about the tutor')
 
     address = models.TextField('address', blank=True)
+    coaching_address_line = models.CharField(max_length=180, blank=True)
     latitude = models.FloatField('latitude', null=True, blank=True)
     longitude = models.FloatField('longitude', null=True, blank=True)
     teaching_method = models.CharField(

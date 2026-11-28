@@ -1,7 +1,14 @@
             {% for tutor in page_obj %}
             <div class="tutor-card" id="tutor-{{ tutor.pk }}">
                 <div class="tutor-card-header">
-                    <div class="tutor-card-avatar">
+                    <div class="tutor-card-avatar avatar-clickable"
+                         role="button"
+                         tabindex="0"
+                         data-photo-viewer
+                         data-photo-name="{{ tutor.user.full_name }}"
+                         data-photo-initial="{{ tutor.user.full_name|first|upper }}"
+                         data-photo-src="{% if tutor.profile_photo %}{{ tutor.profile_photo.url }}{% endif %}"
+                         title="Click to view photo">
                         {% if tutor.profile_photo %}
                             <img src="{{ tutor.profile_photo.url }}" alt="{{ tutor.user.full_name }}">
                         {% else %}

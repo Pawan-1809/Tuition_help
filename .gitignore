@@ -29,6 +29,8 @@ collected_static/
 
 # Environment variables
 .env
+*.env
+!.env.example
 .env.local
 .env.production
 

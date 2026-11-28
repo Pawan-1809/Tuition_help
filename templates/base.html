@@ -74,6 +74,19 @@
 
     {% site_footer %}
 
+    <!-- WhatsApp-style Fullscreen Photo Viewer -->
+    <dialog id="global-photo-modal" class="photo-viewer-modal" aria-labelledby="photo-viewer-name">
+      <div class="photo-viewer-header">
+        <span id="photo-viewer-name" class="photo-viewer-title"></span>
+        <button type="button" id="photo-viewer-close" class="photo-viewer-close" aria-label="Close photo">&times;</button>
+      </div>
+      <div class="photo-viewer-body">
+        <img id="photo-viewer-img" alt="" hidden />
+        <div id="photo-viewer-fallback" class="photo-viewer-initial" hidden></div>
+      </div>
+      <div id="photo-viewer-actions" class="photo-viewer-actions" hidden></div>
+    </dialog>
+
     <!-- Libraries -->
     <script defer src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
@@ -84,6 +97,7 @@
     <!-- Main JS -->
     <script defer src="{% static 'js/main.js' %}"></script>
     <script defer src="{% static 'js/places.js' %}"></script>
+    <script defer src="{% static 'js/contact.js' %}"></script>
     {% block extra_js %}{% endblock %}
   </body>
 </html>

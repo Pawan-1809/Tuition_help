@@ -76,6 +76,8 @@ class OTPVerifyForm(forms.Form):
 
 class RoleSelectionForm(forms.Form):
     """Registration details shared by email, mobile and Google sign-up."""
+    whatsapp_number = PhoneField(label='WhatsApp number', required=False)
+    same_as_phone = forms.BooleanField(label='Use my phone number for WhatsApp', required=False)
     place = PlaceField(label='Your locality', required=False,
                        help_text='Search or use GPS. You can finish this later. Tutors should choose a public teaching area.')
     postal_code = forms.RegexField(r'^[A-Za-z0-9][A-Za-z0-9 -]{0,11}$', max_length=12, required=False,
@@ -90,6 +92,13 @@ class RoleSelectionForm(forms.Form):
         widget=forms.RadioSelect(attrs={'class': 'neu-radio'}),
     )
 
+
+    def __init__(self, *args, verified_phone=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if verified_phone:
+            self.fields['phone_number'] = PhoneField(label='Verified mobile number', disabled=True, initial=verified_phone)
+        if self.is_bound and (self.data.get('role') != 'tutor' or self['same_as_phone'].value()):
+            self.fields['whatsapp_number'].disabled = True
 
     def clean_postal_code(self):
         code = self.cleaned_data['postal_code'].strip().upper()
@@ -169,16 +178,66 @@ class UserRegistrationForm(forms.ModelForm):
 
 # ── Tutor Onboarding Steps ────────────────────────────
 
+QUALIFICATION_CHOICES = [
+    ('', 'Select your qualification'),
+    ('Matric / Class 10', 'Matric / Class 10 (SSLC / CBSE / ICSE)'),
+    ('Intermediate / Class 12', 'Intermediate / Class 12 (HSC)'),
+    ('Diploma', 'Diploma'),
+    ('B.A.', 'B.A. (Bachelor of Arts)'),
+    ('B.Sc.', 'B.Sc. (Bachelor of Science)'),
+    ('B.Com.', 'B.Com. (Bachelor of Commerce)'),
+    ('BBA', 'BBA (Bachelor of Business Administration)'),
+    ('BCA', 'BCA (Bachelor of Computer Applications)'),
+    ('B.Tech / B.E.', 'B.Tech / B.E. (Engineering)'),
+    ('B.Ed.', 'B.Ed. (Bachelor of Education)'),
+    ('Graduated (Other)', 'Graduated (Other)'),
+    ('M.A.', 'M.A. (Master of Arts)'),
+    ('M.Sc.', 'M.Sc. (Master of Science)'),
+    ('M.Com.', 'M.Com. (Master of Commerce)'),
+    ('MBA', 'MBA (Master of Business Administration)'),
+    ('MCA', 'MCA (Master of Computer Applications)'),
+    ('M.Tech / M.E.', 'M.Tech / M.E. (Engineering)'),
+    ('M.Ed.', 'M.Ed. (Master of Education)'),
+    ('Masters (Other)', 'Masters (Other)'),
+    ('Ph.D.', 'Ph.D. (Doctorate)'),
+    ('Post Doctoral', 'Post Doctoral'),
+    ('Other', 'Other'),
+]
+
+_QUALIFICATION_ALIASES = {
+    'matric': 'Matric / Class 10',
+    '10th': 'Matric / Class 10',
+    '12th': 'Intermediate / Class 12',
+    'ba': 'B.A.',
+    'bsc': 'B.Sc.',
+    'bcom': 'B.Com.',
+    'btech': 'B.Tech / B.E.',
+    'be': 'B.Tech / B.E.',
+    'bed': 'B.Ed.',
+    'ma': 'M.A.',
+    'msc': 'M.Sc.',
+    'mcom': 'M.Com.',
+    'mtech': 'M.Tech / M.E.',
+    'me': 'M.Tech / M.E.',
+    'med': 'M.Ed.',
+    'phd': 'Ph.D.',
+    'graduated': 'Graduated (Other)',
+    'masters': 'Masters (Other)',
+}
+
+
 class TutorStep1Form(forms.ModelForm):
     """Step 1: Personal Information."""
 
+    phone_number = PhoneField(label='Phone number', required=False)
     whatsapp_number = PhoneField(label='WhatsApp number', required=False)
+    same_as_phone = forms.BooleanField(label='Use my phone number for WhatsApp', required=False)
     age = forms.IntegerField(min_value=18, max_value=80, widget=forms.NumberInput(attrs=NEUMORPHIC_INPUT))
     gender = forms.ChoiceField(choices=TutorProfile.Gender.choices, widget=forms.Select(attrs=NEUMORPHIC_SELECT))
 
     class Meta:
         model = TutorProfile
-        fields = ['whatsapp_number', 'age', 'gender', 'profile_photo']
+        fields = ['age', 'gender', 'profile_photo']
         widgets = {
             'profile_photo': forms.ClearableFileInput(attrs={
                 'class': 'neu-file-input',
@@ -186,20 +245,71 @@ class TutorStep1Form(forms.ModelForm):
             }),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.user_id:
+            user = self.instance.user
+            if user.phone_number:
+                self.fields['phone_number'].initial = user.phone_number
+                self.fields['phone_number'].disabled = True
+            if self.instance.whatsapp_number:
+                self.fields['whatsapp_number'].initial = self.instance.whatsapp_number
+            if user.phone_number and self.instance.whatsapp_number and user.phone_number == self.instance.whatsapp_number:
+                self.fields['same_as_phone'].initial = True
+        if self.is_bound and self['same_as_phone'].value():
+            self.fields['whatsapp_number'].disabled = True
+            self.fields['whatsapp_number'].initial = None
+
+    def clean_phone_number(self):
+        phone = self.cleaned_data.get('phone_number')
+        user_id = self.instance.user_id if self.instance else None
+        if phone and User.objects.filter(phone_number=phone).exclude(pk=user_id).exists():
+            raise forms.ValidationError('This phone number is already used by another account.')
+        return phone
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if cleaned_data.get('same_as_phone'):
+            if cleaned_data.get('phone_number'):
+                cleaned_data['whatsapp_number'] = cleaned_data['phone_number']
+            elif 'phone_number' not in self.errors:
+                self.add_error('phone_number', 'Enter a phone number to use it for WhatsApp.')
+        return cleaned_data
+
+    def save(self, commit=True):
+        profile = super().save(commit=False)
+        phone = self.cleaned_data.get('phone_number')
+        if commit and phone and not profile.user.phone_number:
+            profile.user.phone_number = phone
+            profile.user.save(update_fields=['phone_number'])
+        profile.whatsapp_number = self.cleaned_data.get('whatsapp_number') or ''
+        if commit:
+            profile.save()
+        return profile
+
 
 class TutorStep2Form(forms.ModelForm):
     """Step 2: Qualifications & Experience."""
-    qualifications = forms.CharField(max_length=3000, widget=forms.Textarea(attrs=NEUMORPHIC_TEXTAREA))
-
+    qualifications = forms.ChoiceField(
+        label='Highest Qualification',
+        choices=QUALIFICATION_CHOICES,
+        widget=forms.Select(attrs=NEUMORPHIC_SELECT),
+    )
+    extra_qualifications = forms.CharField(
+        label='Specialization / Additional Certifications (optional)',
+        required=False,
+        max_length=1000,
+        widget=forms.Textarea(attrs={
+            **NEUMORPHIC_TEXTAREA,
+            'rows': 3,
+            'placeholder': 'e.g., Mathematics Honours, B.Ed., University of Calcutta, NET qualified...',
+        }),
+    )
 
     class Meta:
         model = TutorProfile
         fields = ['qualifications', 'experience_years', 'bio']
         widgets = {
-            'qualifications': forms.Textarea(attrs={
-                **NEUMORPHIC_TEXTAREA,
-                'placeholder': 'e.g., B.Ed, M.Sc Mathematics, IIT Graduate...',
-            }),
             'experience_years': forms.NumberInput(attrs={
                 **NEUMORPHIC_INPUT,
                 'placeholder': 'Years of teaching experience',
@@ -210,6 +320,24 @@ class TutorStep2Form(forms.ModelForm):
                 'placeholder': 'Tell parents about yourself and your teaching style...',
             }),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        existing = (self.instance.qualifications or '').strip()
+        if existing:
+            head, _, details = existing.partition('; ')
+            choice = _QUALIFICATION_ALIASES.get(head.lower().replace('.', '').strip(), head)
+            if choice not in dict(QUALIFICATION_CHOICES):
+                self.fields['qualifications'].choices = [*QUALIFICATION_CHOICES, (choice, choice)]
+            self.initial.update(qualifications=choice, extra_qualifications=details)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        base = (cleaned_data.get('qualifications') or '').strip()
+        extra = (cleaned_data.get('extra_qualifications') or '').strip()
+        if base:
+            cleaned_data['qualifications'] = f'{base}; {extra}' if extra else base
+        return cleaned_data
 
 
 class ProfileLocationForm(forms.ModelForm):
@@ -229,13 +357,16 @@ class TutorStep3Form(ProfileLocationForm):
                                        widget=forms.Select(attrs={'class': 'neu-input'}))
     student_count = forms.IntegerField(label='Number of students at your coaching centre', min_value=1, max_value=100000,
                                        required=False, widget=forms.NumberInput(attrs=NEUMORPHIC_INPUT))
-    place = PlaceField(label='Teaching locality', help_text='Choose an area you teach in. This address appears on your public profile.')
+    place = PlaceField(label='Teaching locality',
+                       help_text='Choose an area you teach in or use current location. This address appears on your public profile.')
     languages = TeachingLanguageField(label='Teaching language')
 
     class Meta:
         model = TutorProfile
-        fields = ['teaching_method', 'place', 'student_count', 'grade_level', 'subjects', 'languages']
+        fields = ['teaching_method', 'place', 'coaching_address_line', 'student_count', 'grade_level', 'subjects', 'languages']
+        labels = {'coaching_address_line': 'Coaching centre name, building or landmark (optional)'}
         widgets = {
+            'coaching_address_line': forms.TextInput(attrs={**NEUMORPHIC_INPUT, 'placeholder': 'e.g. Bright Classes, 2nd floor, near City Library'}),
             'grade_level': forms.Select(attrs=NEUMORPHIC_SELECT),
             'subjects': forms.SelectMultiple(attrs={**NEUMORPHIC_SELECT_MULTIPLE, 'data-tags': 'true'}),
         }
@@ -257,6 +388,7 @@ class TutorStep3Form(ProfileLocationForm):
                 self.add_error('student_count', 'Enter the number of students at your coaching centre.')
         else:
             data['student_count'] = None
+            data['coaching_address_line'] = ''
         return data
 
 

@@ -102,18 +102,24 @@ class PlaceWidget(forms.MultiWidget):
 
 class PlaceField(forms.MultiValueField):
     def __init__(self, **kwargs):
-        super().__init__(fields=[forms.CharField(max_length=500), forms.CharField(max_length=2000)],
-                         widget=PlaceWidget(), error_messages={'required': 'Choose an address suggestion or use current location.'}, **kwargs)
+        super().__init__(fields=[forms.CharField(max_length=500, required=False), forms.CharField(max_length=2000, required=False)],
+                         widget=PlaceWidget(), require_all_fields=False,
+                         error_messages={'required': 'Choose an address suggestion or use current location.'}, **kwargs)
 
     def compress(self, values):
-        if not values:
+        query = (values[0] or '').strip() if values else ''
+        token = (values[1] or '').strip() if values and len(values) > 1 else ''
+        if not query and not token:
+            if self.required:
+                raise ValidationError(self.error_messages['required'])
             return None
-        try:
-            place = signing.loads(values[1], salt='tuition.place')
-            if place['label'] == values[0]:
-                return place
-        except signing.BadSignature:
-            pass
+        if token:
+            try:
+                place = signing.loads(token, salt='tuition.place')
+                if place['label'] == query:
+                    return place
+            except signing.BadSignature:
+                pass
         raise ValidationError('Select an address suggestion or use your current location.')
 
 

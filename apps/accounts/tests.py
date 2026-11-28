@@ -120,10 +120,12 @@ class RegistrationFlowTests(TestCase):
         self.assertEqual(user.tutor_profile.address, self.place['label'])
         self.assertTrue(user.tutor_profile.is_dummy)
         self.assertRedirects(self.client.get('/accounts/onboarding/4/'), '/accounts/onboarding/1/', fetch_redirect_response=False)
-        self.client.post('/accounts/onboarding/1/', {'age': 26, 'gender': 'other', 'whatsapp_number_0': 'IN', 'whatsapp_number_1': '9876543210'})
-        self.client.post('/accounts/onboarding/2/', {'qualifications': 'MSc', 'experience_years': 2, 'bio': 'x' * 900})
+        self.client.post('/accounts/onboarding/1/', {'age': 26, 'gender': 'other',
+                                                     'phone_number_0': 'IN', 'phone_number_1': '9876543210',
+                                                     'whatsapp_number_0': 'IN', 'whatsapp_number_1': '9876543210'})
+        self.client.post('/accounts/onboarding/2/', {'qualifications': 'M.Sc.', 'experience_years': 2, 'bio': 'x' * 900})
         preference = {'teaching_method': 'coaching', 'subjects': ['Mathematics'], 'grade_level': 'competitive',
-                      'languages': 'both', **self.location}
+                      'languages': 'both', 'coaching_address_line': 'Asha Classes, 2nd floor', **self.location}
         self.assertContains(self.client.post('/accounts/onboarding/3/', preference), 'Enter the number of students')
         self.assertContains(self.client.post('/accounts/onboarding/3/', {**preference, 'student_count': 22, 'place_0': 'Unselected address'}),
                             'Select an address suggestion')
@@ -135,12 +137,15 @@ class RegistrationFlowTests(TestCase):
         self.assertEqual(profile.languages.count(), 2)
         self.assertTrue(profile.is_profile_complete)
         self.assertFalse(profile.is_published)
-        self.assertContains(self.client.get('/accounts/profile/'), '22 students')
+        profile_page = self.client.get('/accounts/profile/')
+        self.assertContains(profile_page, '22 students')
+        self.assertContains(profile_page, 'Asha Classes, 2nd floor')
         self.assertEqual(self.client.get(f'/tutors/{profile.pk}/').status_code, 404)
         self.assertRedirects(self.client.get('/accounts/redirect/'), '/accounts/profile/')
         self.client.post('/accounts/onboarding/3/', {**preference, 'teaching_method': 'home', 'student_count': 99})
         profile.refresh_from_db()
         self.assertIsNone(profile.student_count)
+        self.assertEqual(profile.coaching_address_line, '')
         self.assertEqual(profile.onboarding_step, 5)
 
     def test_international_phone_and_invalid_country_pair(self):
@@ -163,3 +168,70 @@ class RegistrationFlowTests(TestCase):
         response = self.client.post('/accounts/register/', {**self.registration, 'postal_code': '000'})
         self.assertContains(response, 'Enter a six-digit Indian PIN code.')
         self.assertFalse(User.objects.filter(email=self.registration['email']).exists())
+
+    def test_same_as_phone_syncs_whatsapp_and_qualification_preserves_extra(self):
+        user = User.objects.create_user(email='sync@example.test', phone_number='+919876500000', role='tutor', full_name='Asha Roy')
+        self.client.force_login(user)
+        response = self.client.post('/accounts/onboarding/1/', {
+            'age': 29, 'gender': 'female',
+            'phone_number_0': 'IN', 'phone_number_1': '9876500000',
+            'same_as_phone': 'on',
+            'whatsapp_number_0': 'IN', 'whatsapp_number_1': '',
+        })
+        self.assertRedirects(response, '/accounts/onboarding/2/')
+        profile = user.tutor_profile
+        profile.refresh_from_db()
+        self.assertEqual(profile.whatsapp_number, '+919876500000')
+        self.assertFalse(bool(profile.profile_photo))
+
+        response = self.client.post('/accounts/onboarding/2/', {
+            'qualifications': 'B.Sc.', 'extra_qualifications': 'Physics Honours', 'experience_years': 4, 'bio': 'Clear concepts.'
+        })
+        self.assertRedirects(response, '/accounts/onboarding/3/')
+        profile.refresh_from_db()
+        self.assertEqual(profile.qualifications, 'B.Sc.; Physics Honours')
+        # Re-opening step 2 preserves both dropdown choice and specialization
+        step2_page = self.client.get('/accounts/onboarding/2/')
+        self.assertContains(step2_page, 'Physics Honours')
+
+    def test_signup_saves_separate_whatsapp_number(self):
+        data = {**self.registration, 'whatsapp_number_0': 'GB', 'whatsapp_number_1': '2079460958'}
+        self.assertEqual(self.client.post('/accounts/register/', data).status_code, 302)
+        self.assertEqual(User.objects.get(email=data['email']).tutor_profile.whatsapp_number, '+442079460958')
+
+    def test_signup_links_whatsapp_to_account_phone(self):
+        data = {**self.registration, 'same_as_phone': 'on'}
+        self.assertEqual(self.client.post('/accounts/register/', data).status_code, 302)
+        user = User.objects.get(email=data['email'])
+        self.assertEqual(user.tutor_profile.whatsapp_number, user.phone_number)
+
+    def test_phone_signup_and_onboarding_preserve_verified_phone(self):
+        phone = '+919876500000'
+        session = self.client.session
+        session['verified_phone'] = phone
+        session.save()
+        self.assertContains(self.client.get('/accounts/phone/register/'), 'Verified mobile number')
+        data = {'full_name': 'Tutor', 'role': 'tutor', 'same_as_phone': 'on',
+                'phone_number_0': 'GB', 'phone_number_1': '2079460958'}
+        self.assertEqual(self.client.post('/accounts/phone/register/', data).status_code, 302)
+        user = User.objects.get(phone_number=phone)
+        self.assertEqual(user.tutor_profile.whatsapp_number, phone)
+        self.assertEqual(self.client.post('/accounts/onboarding/1/', {**data, 'age': 25, 'gender': 'other'}).status_code, 302)
+        user.refresh_from_db()
+        self.assertEqual(user.phone_number, phone)
+        self.assertEqual(user.tutor_profile.whatsapp_number, phone)
+
+    def test_postal_search_and_gps_work_without_online_geocoder(self):
+        from unittest.mock import patch
+        import requests
+
+        with patch('apps.accounts.places.requests.get', side_effect=requests.Timeout) as online:
+            results = self.client.get('/accounts/places/', {'q': '800001'}).json()['results']
+            self.assertTrue(any('Patna' in place['label'] for place in results))
+            online.assert_not_called()
+            results = self.client.get('/accounts/places/', {'q': 'Connaught Place 110001'}).json()['results']
+            self.assertTrue(any('Connaught Place' in place['label'] for place in results))
+            pin = self.client.get('/accounts/places/', {'lat': '22.59123', 'lon': '88.41456'}).json()['results'][0]
+            point = signing.loads(pin['token'], salt='tuition.place')
+            self.assertEqual((point['lat'], point['lon']), (22.59123, 88.41456))
+            self.assertIn('GPS pin', point['label'])

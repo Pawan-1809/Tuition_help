@@ -3,10 +3,14 @@
   <legend>I'm registering as</legend>
   {{ role_form.role }} {{ role_form.role.errors }}
 </fieldset>
-{% if role_form.phone_number %}
-<div class="form-group">{{ role_form.phone_number.label_tag }} {{ role_form.phone_number }} {{ role_form.phone_number.errors }}</div>
+{% if user_form %}
+<div class="form-group">{{ user_form.full_name.label_tag }} {{ user_form.full_name }} {{ user_form.full_name.errors }}</div>
+<div class="form-group">{{ user_form.email.label_tag }} {{ user_form.email }} {{ user_form.email.errors }}</div>
+{% include 'accounts/contact_pair.html' with phone=user_form.phone_number details=role_form %}
+{% else %}
+{% include 'accounts/contact_pair.html' with phone=role_form.phone_number details=role_form %}
 {% endif %}
-{% if not user_form %}<div class="form-group">{{ role_form.postal_code.label_tag }} {{ role_form.postal_code }} {{ role_form.postal_code.errors }}</div>{% endif %}
+<div class="form-group">{{ role_form.postal_code.label_tag }} {{ role_form.postal_code }} {{ role_form.postal_code.errors }}</div>
 <div class="form-group">{{ role_form.place.label_tag }} {{ role_form.place }} <small>{{ role_form.place.help_text }}</small> {{ role_form.place.errors }}</div>
 <div class="registration-plan">
   <label>{{ role_form.is_dummy }} Create a private dummy tutor ID</label>

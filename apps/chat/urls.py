@@ -1,5 +1,3 @@
-# URLs ki routing yahan par hai
-
 from django.urls import path
 from . import views
 

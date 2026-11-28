@@ -1,5 +1,3 @@
-# Views aur business logic idhar hai bhai
-
 """
 Account Views
 ==============
@@ -67,6 +65,8 @@ def save_registration_profile(user, form):
     if user.is_tutor:
         profile, _ = TutorProfile.objects.get_or_create(user=user)
         profile.is_dummy = form.cleaned_data['is_dummy']
+        profile.whatsapp_number = (user.phone_number if form.cleaned_data['same_as_phone']
+                                   else form.cleaned_data['whatsapp_number']) or ''
     else:
         profile, _ = ParentProfile.objects.get_or_create(user=user)
     if form.cleaned_data['place']:
@@ -193,7 +193,7 @@ def phone_register_view(request):
         return redirect('accounts:phone_login')
 
     if request.method == 'POST':
-        role_form = RoleSelectionForm(request.POST, initial={'phone_region': PhoneWidget().decompress(phone)[0]})
+        role_form = RoleSelectionForm(request.POST, verified_phone=phone, initial={'phone_region': PhoneWidget().decompress(phone)[0]})
         if role_form.is_valid():
             full_name = request.POST.get('full_name', '').strip()
             if not full_name:
@@ -213,7 +213,7 @@ def phone_register_view(request):
                 messages.success(request, f'Welcome to Tuition Connect, {user.full_name}!')
                 return redirect('accounts:redirect_after_login')
     else:
-        role_form = RoleSelectionForm()
+        role_form = RoleSelectionForm(verified_phone=phone)
 
     return render(request, 'accounts/phone_register.html', {
         'role_form': role_form, 'registration_fee': settings.RAZORPAY_REGISTRATION_FEE,
@@ -282,9 +282,20 @@ def onboarding_view(request, step=1):
             post_data.setlist('subjects', subjects)
 
         form = FormClass(post_data, request.FILES, instance=profile)
+        saved = False
         if form.is_valid():
             previous_step = profile.onboarding_step
-            profile = form.save()
+            try:
+                with transaction.atomic():
+                    profile = form.save()
+            except IntegrityError:
+                phone = form.cleaned_data.get('phone_number')
+                if step != 1 or not phone or not User.objects.filter(phone_number=phone).exclude(pk=request.user.pk).exists():
+                    raise
+                form.add_error('phone_number', 'This number already belongs to an account.')
+            else:
+                saved = True
+        if saved:
             profile.onboarding_step = max(previous_step, step + 1)
             if step == total_steps:
                 profile.onboarding_step = profile.next_required_step
@@ -381,6 +392,8 @@ def profile_photo(request, filename):
     visible = Q(pk__in=TutorProfile.public().values('pk'))
     if request.user.is_authenticated:
         visible |= Q(user=request.user)
+        if request.user.is_staff:
+            visible |= Q(pk__isnull=False)
     profile = get_object_or_404(TutorProfile.objects.filter(visible), profile_photo='profile_photos/' + filename)
     try:
         photo = profile.profile_photo.open('rb')
