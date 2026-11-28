@@ -16,10 +16,12 @@
             </form>
         </div>
 
+        {% include 'accounts/recovery_link.html' %}
         <div class="neu-card reveal">
             <h2 style="font-size: var(--text-xl); margin-bottom: var(--space-6);">Edit Details</h2>
             <form method="post">
                 {% csrf_token %}
+                {{ form.non_field_errors }}
                 {% for field in form %}
                     <div class="form-group">
                         <label for="{{ field.id_for_label }}">{{ field.label }}</label>

@@ -1,9 +1,56 @@
-<!-- Placeholder: tutors/partials/tutor_cards.html -->
-{% for tutor in page_obj %}
-<div class="tutor-card">
-    <h3>{{ tutor.user.full_name }}</h3>
-    <p>₹{{ tutor.price_per_hour }}/hr</p>
-</div>
-{% empty %}
-<p>No tutors found.</p>
-{% endfor %}
+            {% for tutor in page_obj %}
+            <div class="tutor-card" id="tutor-{{ tutor.pk }}">
+                <div class="tutor-card-header">
+                    <div class="tutor-card-avatar">
+                        {% if tutor.profile_photo %}
+                            <img src="{{ tutor.profile_photo.url }}" alt="{{ tutor.user.full_name }}">
+                        {% else %}
+                            {{ tutor.user.full_name|first|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="tutor-card-info">
+                        <h3>{{ tutor.user.full_name }}</h3>
+                        <span class="tutor-card-method">
+                            {{ tutor.teaching_setting_label }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="tutor-card-meta">
+                    {% for subject in tutor.subjects.all|slice:":4" %}
+                    <span class="tutor-card-tag">{{ subject.name }}</span>
+                    {% endfor %}
+                    {% if tutor.subjects.count > 4 %}
+                    <span class="tutor-card-tag">+{{ tutor.subjects.count|add:"-4" }} more</span>
+                    {% endif %}
+                </div>
+
+                {% if show_distance %}
+                <p>{% if tutor.distance_km != None %}{{ tutor.distance_km|floatformat:1 }} km away{% else %}Distance unavailable{% endif %}</p>
+                {% endif %}
+                {% if tutor.bio %}
+                <p class="tutor-card-bio">{{ tutor.bio }}</p>
+                {% endif %}
+
+                <div class="tutor-card-footer">
+                    <span class="tutor-card-price">
+                        ₹{{ tutor.price_per_hour|floatformat:0 }}<small>/month</small>
+                    </span>
+                    <a href="{% url 'tutors:detail' tutor.pk %}" class="neu-btn neu-btn-sm neu-btn-primary" id="view-tutor-{{ tutor.pk }}">
+                        <span>View Profile</span>
+                        <i data-lucide="arrow-right" style="width:14px;height:14px"></i>
+                    </a>
+                </div>
+            </div>
+            {% empty %}
+            <section class="neu-card directory-empty">
+                {% if query_string %}
+                <h2>No tutors match this search</h2>
+                <p>Try another subject, teaching setting or monthly fee.</p>
+                <a href="{% url 'tutors:directory' %}" class="neu-btn">Show all tutors</a>
+                {% else %}
+                <h2>No tutors listed yet</h2>
+                <p>Tutor profiles will appear here as they are published.</p>
+                {% endif %}
+            </section>
+            {% endfor %}

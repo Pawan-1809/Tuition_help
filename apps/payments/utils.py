@@ -49,7 +49,7 @@ def create_razorpay_order(amount_inr, currency='INR', receipt=None, notes=None):
 
     try:
         order_data = {
-            'amount': int(float(amount_inr) * 100),  # Convert to paise
+            'amount': int(amount_inr * 100),  # Convert to paise
             'currency': currency,
             'receipt': receipt or '',
             'notes': notes or {},

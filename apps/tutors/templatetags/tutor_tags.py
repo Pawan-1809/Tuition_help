@@ -3,6 +3,7 @@ Custom template tags for the tutor directory.
 """
 
 from django import template
+from django.conf import settings
 
 register = template.Library()
 
@@ -43,8 +44,6 @@ def truncate_words_smart(value, length=100):
     return f'{truncated}...'
 
 
-@register.inclusion_tag('components/social_links.html')
-def social_links():
-    """Render developer social links."""
-    from django.conf import settings
-    return {'credits': settings.DEVELOPER_CREDITS}
+@register.inclusion_tag('components/footer.html')
+def site_footer():
+    return settings.SITE_CONTACT

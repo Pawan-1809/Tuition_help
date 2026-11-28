@@ -7,7 +7,8 @@ django-filter integration for advanced tutor directory filtering.
 import django_filters
 from django.db.models import Q
 from apps.accounts.models import TutorProfile
-from .models import Subject, Language
+from .models import Subject
+from apps.accounts.contact_fields import LANGUAGES
 
 
 class TutorDirectoryFilter(django_filters.FilterSet):
@@ -30,7 +31,7 @@ class TutorDirectoryFilter(django_filters.FilterSet):
     grade_level = django_filters.ChoiceFilter(
         choices=TutorProfile.GradeLevel.choices,
         label='Grade Level',
-        field_name='grade_level',
+        method='filter_grade_level',
         empty_label='All Levels'
     )
 
@@ -54,11 +55,12 @@ class TutorDirectoryFilter(django_filters.FilterSet):
     )
 
     # Language
-    language = django_filters.ModelMultipleChoiceFilter(
-        field_name='languages',
-        queryset=Language.objects.all(),
-        label='Languages',
-    )
+    language = django_filters.ChoiceFilter(choices=LANGUAGES, method='filter_language')
+
+    def filter_language(self, queryset, name, value):
+        if value == 'both':
+            return queryset.filter(languages__code='hi').filter(languages__code='en')
+        return queryset.filter(languages__code=value)
 
     # Teaching method
     teaching_method = django_filters.ChoiceFilter(
@@ -100,6 +102,9 @@ class TutorDirectoryFilter(django_filters.FilterSet):
         model = TutorProfile
         fields = []
 
+    def filter_grade_level(self, queryset, name, value):
+        return queryset.filter(grade_level__in=(value, TutorProfile.GradeLevel.ALL))
+
     def filter_price_range(self, queryset, name, value):
         if value == '300-600':
             return queryset.filter(price_per_hour__gte=300, price_per_hour__lte=600)
@@ -118,6 +123,7 @@ class TutorDirectoryFilter(django_filters.FilterSet):
                 Q(user__full_name__icontains=value) |
                 Q(bio__icontains=value) |
                 Q(qualifications__icontains=value) |
-                Q(subjects__name__icontains=value)
+                Q(subjects__name__icontains=value) |
+                Q(teaching_method__in=[key for key, label in TutorProfile.TeachingMethod.choices if value.casefold() in label.casefold()])
             ).distinct()
         return queryset

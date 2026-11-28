@@ -18,6 +18,7 @@ docker-compose*.yml
 Dockerfile
 .dockerignore
 media/
+db.sqlite3*
 staticfiles/
 htmlcov/
 .coverage

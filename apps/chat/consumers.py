@@ -1,72 +1,48 @@
 import json
-from channels.generic.websocket import AsyncWebsocketConsumer
 from channels.db import database_sync_to_async
-from django.contrib.auth import get_user_model
+from channels.generic.websocket import AsyncWebsocketConsumer
+from django.db import transaction
+from django.utils import timezone
+
 from .models import ChatThread, Message
 
-User = get_user_model()
 
 class ChatConsumer(AsyncWebsocketConsumer):
     async def connect(self):
         self.thread_id = self.scope['url_route']['kwargs']['thread_id']
-        self.room_group_name = f'chat_{self.thread_id}'
-
-        # Join room group
-        await self.channel_layer.group_add(
-            self.room_group_name,
-            self.channel_name
-        )
+        self.group = f'chat_{self.thread_id}'
+        user = self.scope['user']
+        if not user.is_authenticated or not await ChatThread.objects.filter(pk=self.thread_id, participants=user).aexists():
+            await self.close(code=4403)
+            return
+        await self.channel_layer.group_add(self.group, self.channel_name)
         await self.accept()
 
-    async def disconnect(self, close_code):
-        # Leave room group
-        await self.channel_layer.group_discard(
-            self.room_group_name,
-            self.channel_name
-        )
+    async def disconnect(self, code):
+        await self.channel_layer.group_discard(self.group, self.channel_name)
 
-    # Receive message from WebSocket
-    async def receive(self, text_data):
+    async def receive(self, text_data=None, bytes_data=None):
         try:
-            text_data_json = json.loads(text_data)
-            message_text = text_data_json['message']
-            user_id = self.scope['user'].id
+            content = json.loads(text_data)['message']
+        except (TypeError, ValueError, KeyError):
+            return
+        if not isinstance(content, str) or not content.strip() or len(content) > 4000:
+            return
+        message = await self.save_message(content.strip())
+        if message:
+            await self.channel_layer.group_send(self.group, {'type': 'chat.message', 'message': message.text,
+                                                            'sender_id': message.sender_id,
+                                                            'created_at': message.created_at.isoformat()})
 
-            if not user_id:
-                print("No user ID found in scope")
-                return
-
-            # Save message to database
-            saved_msg = await self.save_message(user_id, self.thread_id, message_text)
-
-            # Send message to room group
-            await self.channel_layer.group_send(
-                self.room_group_name,
-                {
-                    'type': 'chat_message',
-                    'message': message_text,
-                    'sender_id': user_id,
-                    'sender_name': self.scope['user'].full_name,
-                    'created_at': saved_msg.created_at.strftime('%Y-%m-%d %H:%M:%S'),
-                }
-            )
-        except Exception as e:
-            import traceback
-            traceback.print_exc()
-            print(f"Error in Consumer Receive: {e}")
-
-    # Receive message from room group
     async def chat_message(self, event):
-        # Send message to WebSocket
-        await self.send(text_data=json.dumps({
-            'message': event['message'],
-            'sender_id': event['sender_id'],
-            'sender_name': event['sender_name'],
-            'created_at': event['created_at'],
-        }))
+        await self.send(text_data=json.dumps(event))
 
     @database_sync_to_async
-    def save_message(self, user_id, thread_id, text):
-        user = User.objects.get(id=user_id)
-        thread = ChatThread.objects.get(id=thread_id)
-        return Message.objects.create(sender=user, thread=thread, text=text)
+    @transaction.atomic
+    def save_message(self, text):
+        user = self.scope['user']
+        thread = ChatThread.objects.filter(pk=self.thread_id, participants=user).first()
+        if thread:
+            thread.updated_at = timezone.now()
+            thread.save(update_fields=['updated_at'])
+            return Message.objects.create(thread=thread, sender=user, text=text)

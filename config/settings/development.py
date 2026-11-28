@@ -20,9 +20,9 @@ CACHES = {
 
 # ── Email (Console backend for development) ───────────
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+WELCOME_EMAIL_ENABLED = True
 
 # ── Static Files (Simple storage in dev) ──────────────
-STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
 
 # ── Logging ────────────────────────────────────────────
 LOGGING = {

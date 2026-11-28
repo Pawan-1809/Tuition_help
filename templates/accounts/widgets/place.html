@@ -1,0 +1,9 @@
+<div class="place-picker" data-endpoint="{% url 'accounts:places' %}">
+  <div class="place-search">
+  {% for child in widget.subwidgets %}{% include child.template_name with widget=child %}{% endfor %}
+  <div class="place-results" role="group" aria-label="Address suggestions" hidden></div>
+  </div>
+  <button type="button" class="neu-btn neu-btn-sm locate-place">Use current location</button>
+  <small class="place-status" role="status"></small>
+  <small>Address data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>{% if widget.geoapify %} · <a href="https://www.geoapify.com/">Powered by Geoapify</a>{% endif %}</small>
+</div>

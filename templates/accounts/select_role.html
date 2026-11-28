@@ -2,12 +2,12 @@
 {% extends 'base.html' %}
 {% block title %}Select Role — Tuition Connect{% endblock %}
 {% block content %}
-<div class="container">
+<div class="auth-page"><div class="auth-container auth-card">
     <h1>Select Your Role</h1>
     <form method="post">
         {% csrf_token %}
-        {{ role_form.as_p }}
-        <button type="submit">Continue</button>
+        {% include 'accounts/registration_fields.html' %}
+        <button class="neu-btn neu-btn-primary" type="submit">Continue</button>
     </form>
-</div>
+</div></div>
 {% endblock %}

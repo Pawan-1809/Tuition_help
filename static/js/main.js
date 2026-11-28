@@ -7,45 +7,32 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Select2 Initialisation
     if (typeof jQuery !== 'undefined' && typeof jQuery.fn.select2 !== 'undefined') {
-        jQuery('.neu-select-multiple').select2({
+        jQuery('.neu-select-multiple[data-tags="true"]').select2({width: '100%', tags: true});
+        jQuery('.neu-select-multiple:not([data-tags="true"])').select2({
             placeholder: "Select options",
             allowClear: true,
             width: '100%',
-            tags: true
+            tags: false
         });
-        jQuery('.neu-select').select2({
+        jQuery('.country-select').select2({width: '100%', minimumResultsForSearch: 0});
+        jQuery('.neu-select:not(.country-select)').select2({
             minimumResultsForSearch: Infinity,
             width: '100%'
         });
     }
-    let lenis;
-    try {
-        lenis = new Lenis({
-            duration: 1.2,
-            easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-            orientation: 'vertical',
-            smoothWheel: true,
-        });
-
-        function raf(time) {
-            lenis.raf(time);
-            requestAnimationFrame(raf);
-        }
-        requestAnimationFrame(raf);
-
-        // Connect Lenis with GSAP ScrollTrigger
+    if (typeof Lenis !== 'undefined' && matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+        const lenis = new Lenis({duration: 1.2});
         if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
             gsap.registerPlugin(ScrollTrigger);
-
             lenis.on('scroll', ScrollTrigger.update);
-
-            gsap.ticker.add((time) => {
-                lenis.raf(time * 1000);
-            });
-            gsap.ticker.lagSmoothing(0);
+            gsap.ticker.add(time => lenis.raf(time * 1000));
+        } else {
+            function frame(time) {
+                lenis.raf(time);
+                requestAnimationFrame(frame);
+            }
+            requestAnimationFrame(frame);
         }
-    } catch (e) {
-        console.log('Lenis not loaded, using native scrolling');
     }
 
     // Nav Scroll Effect
@@ -67,22 +54,28 @@ document.addEventListener('DOMContentLoaded', () => {
     const navToggle = document.getElementById('nav-toggle');
     const navLinks = document.getElementById('nav-links');
     if (navToggle && navLinks) {
-        navToggle.addEventListener('click', () => {
-            navToggle.classList.toggle('active');
-            navLinks.classList.toggle('open');
+        function setMenuOpen(open) {
+            navLinks.classList.toggle('open', open);
+            navToggle.classList.toggle('active', open);
+            navToggle.setAttribute('aria-expanded', String(open));
+        }
+        navToggle.addEventListener('click', () => setMenuOpen(!navLinks.classList.contains('open')));
+        document.addEventListener('click', event => {
+            if (!navToggle.contains(event.target) && (!navLinks.contains(event.target) || event.target.closest('a'))) {
+                setMenuOpen(false);
+            }
         });
-
-        // Close on link click
-        navLinks.querySelectorAll('a').forEach(link => {
-            link.addEventListener('click', () => {
-                navToggle.classList.remove('active');
-                navLinks.classList.remove('open');
-            });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && navLinks.classList.contains('open')) {
+                setMenuOpen(false);
+                navToggle.focus();
+            }
         });
+        matchMedia('(max-width: 768px)').addEventListener('change', () => setMenuOpen(false));
     }
 
     // GSAP Scroll Reveal
-    if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
+    if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined' && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
 
         // Fade up reveals
         gsap.utils.toArray('.reveal').forEach((el) => {

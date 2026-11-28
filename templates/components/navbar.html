@@ -8,14 +8,15 @@
       <span>Tuition<span class="text-gradient">Connect</span></span>
     </a>
 
-    <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+    <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
       <span></span>
       <span></span>
       <span></span>
     </button>
 
     <div class="nav-links" id="nav-links">
-      {% if user.is_authenticated %} {% if user.is_tutor %}
+      <a href="{% url 'tutors:directory' %}" class="nav-link">Find a tutor</a>
+      {% if user.is_authenticated %}
       <a href="{% url 'accounts:profile' %}" class="nav-link" id="nav-profile">
         <i data-lucide="user" style="width: 16px; height: 16px"></i>
         <span>My Profile</span>
@@ -24,8 +25,6 @@
         <i data-lucide="message-square" style="width: 16px; height: 16px"></i>
         <span>Inbox</span>
       </a>
-      {% endif %}
-
       <a href="{% url 'accounts:logout' %}" class="nav-link" id="nav-logout">
         <i data-lucide="log-out" style="width: 16px; height: 16px"></i>
         <span>Logout</span>

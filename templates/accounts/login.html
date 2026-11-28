@@ -12,7 +12,7 @@
       </div>
 
       <!-- Email Password Form -->
-      <form method="post" action="{% url 'accounts:login' %}">
+      <form method="post">
         {% csrf_token %} {% if messages %}
         <div class="messages" style="margin-bottom: var(--space-4)">
           {% for message in messages %}
@@ -55,6 +55,7 @@
         <div class="form-group" style="margin-bottom: var(--space-6)">
           {{ form.password.label_tag }}
           {{ form.password }}
+          <a class="password-help" href="{% url 'accounts:start_reset' %}">Forgot your password?</a>
           {% if form.password.errors %}
           <span style="color: red; font-size: 0.8rem">{{ form.password.errors.0 }}</span>
           {% endif %}
@@ -70,6 +71,8 @@
         </button>
       </form>
 
+      {% if google_login_enabled %}<p><a class="neu-btn" href="{% url 'google_login' %}">Continue with Google</a></p>{% endif %}
+      {% if phone_login_enabled %}<p><a href="{% url 'accounts:phone_login' %}">Sign in with a mobile number</a></p>{% endif %}
       <div class="auth-footer" style="margin-top: var(--space-6)">
         <p>
           Don't have an account?

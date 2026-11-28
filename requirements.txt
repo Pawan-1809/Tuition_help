@@ -1,5 +1,5 @@
 # ── Core ────────────────────────────────────
-Django>=5.1,<5.2
+Django>=5.2,<5.3
 gunicorn>=22.0
 
 # ── Database ────────────────────────────────
@@ -38,3 +38,7 @@ django-axes>=6.4.0
 dj-database-url>=2.1.0
 channels>=4.0.0
 daphne>=4.0.0
+channels-redis>=4.3,<5
+phonenumberslite>=9,<10
+Babel>=2.15,<3
+requests>=2.32,<3

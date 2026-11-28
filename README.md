@@ -1,11 +1,11 @@
 # Tuition Connect
 
 <div align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Poppins&weight=700&size=28&pause=1200&color=1D9BF0&center=true&vCenter=true&width=900&lines=Tutor+Discovery+Platform+Built+With+Django;Role-Based+Onboarding+%2B+Payments+%2B+Chat;Production-Ready+Deployments+With+Seeded+Demo+Data" alt="Typing banner" />
+  <img src="https://readme-typing-svg.demolab.com?font=Poppins&weight=700&size=28&pause=1200&color=1D9BF0&center=true&vCenter=true&width=900&lines=Tutor+Discovery+Platform+Built+With+Django;Role-Based+Onboarding+%2B+Payments+%2B+Chat;Home+Tuition+And+Coaching" alt="Typing banner" />
 </div>
 
 <div align="center">
-  <img src="https://img.shields.io/badge/Django-5.1-0d3b2e?style=for-the-badge&logo=django&logoColor=white" alt="Django 5.1" />
+  <img src="https://img.shields.io/badge/Django-5.2-0d3b2e?style=for-the-badge&logo=django&logoColor=white" alt="Django 5.2 LTS" />
   <img src="https://img.shields.io/badge/Channels-WebSockets-1b4965?style=for-the-badge&logo=django&logoColor=white" alt="Channels" />
   <img src="https://img.shields.io/badge/PostgreSQL-Production-264653?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL" />
   <img src="https://img.shields.io/badge/SQLite-Development-4c956c?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
@@ -28,15 +28,11 @@
 
 ```text
 Students/Parents -> Search tutors -> Filter -> View profile -> Chat / Connect
-Tutors -> Register -> Complete onboarding -> Pay when transactions are enabled -> Go live
+Tutors -> Register -> Complete onboarding -> Save a private profile or pay once to publish
 Admins -> Track users, tutor activity, and payment metrics
 ```
 
-## Note
-
-> Transactions are temporarily paused in the current setup.
-> Tutors can complete registration without payment while the payment gate is paused.
-> If transactions are activated again, tutors will only be able to register and go live after successful payment.
+Tutors choose home tuition or coaching. Coaching profiles show the centre address and number of students. A dummy ID can finish onboarding privately and publish later after paying the one-time platform registration fee.
 
 ## Highlights
 
@@ -46,7 +42,7 @@ Admins -> Track users, tutor activity, and payment metrics
 - Tutor directory with filtering by subject, language, grade level, teaching method, experience, and price
 - Razorpay payment flow for tutor registration fees
 - Real-time chat foundation powered by Django Channels
-- Demo-safe production flow with automatic seeding of Kolkata tutor sample data on deploy/startup
+- Production startup installs subject and language choices. Local demo accounts are opt-in.
 - Docker, Render, PostgreSQL, and SQLite support
 
 ## Architecture
@@ -81,7 +77,7 @@ User
 
 | Layer | Tools |
 |---|---|
-| Backend | Django 5.1, Django Channels, Daphne |
+| Backend | Django 5.2 LTS, Django Channels, Daphne |
 | Database | PostgreSQL in production, SQLite in development |
 | Auth | Django Allauth, custom email/phone backends, OTP flow |
 | Payments | Razorpay |
@@ -152,14 +148,14 @@ RAZORPAY_WEBHOOK_SECRET=
 RAZORPAY_REGISTRATION_FEE=499
 
 OTP_EXPIRY_SECONDS=300
-DEMO_BYPASS_PAYMENT=True
+GEOAPIFY_API_KEY=
 ```
 
 ### 3. Run migrations and seed data
 
 ```powershell
 venv\Scripts\python manage.py migrate
-venv\Scripts\python manage.py seed_data
+venv\Scripts\python manage.py seed_data --lookups-only
 ```
 
 ### 4. Start the app
@@ -185,13 +181,7 @@ Run manually:
 venv\Scripts\python manage.py seed_data
 ```
 
-The deploy pipeline also runs `seed_data` automatically after migrations in:
-
-- `build.sh`
-- `start.sh`
-- `Dockerfile` runtime command
-
-This fixes the common issue where local seed data appears in `db.sqlite3` but not on the deployed production database.
+Use the full seed command only on a local demo database. Render starts with reference data only.
 
 ## Docker
 
@@ -228,16 +218,24 @@ Services:
 
 ### Render
 
-- `build.sh` installs dependencies, collects static files, runs migrations, and seeds demo data
-- `start.sh` runs migrations again for safety, reseeds demo data idempotently, and starts Daphne
-- Production uses `config.settings.production`
-- Production database is expected via `DATABASE_URL`
+Set the build command to `bash build.sh` and start command to `bash start.sh`. Both scripts apply pending migrations and install subject and language choices. The start script launches Daphne.
 
-### Important
+- Set `DATABASE_URL` to the existing PostgreSQL database, `DJANGO_SETTINGS_MODULE=config.settings.production`, a strong `DJANGO_SECRET_KEY` and `DJANGO_ALLOWED_HOSTS` for the public domain. The application uses Django Channels for WebSocket chat.
+- Set `REDIS_URL` when running multiple instances so sessions and chat messages work across workers. For uploaded photos set `MEDIA_ROOT` to a persistent disk mount.
+- For live checkout set `RAZORPAY_KEY_ID` (live key), `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` and `RAZORPAY_REGISTRATION_FEE` (whole rupees, default 499). Configure automatic capture and subscribe the HTTPS endpoint `/payments/webhook/` to `payment.captured` and `payment.failed` in the live merchant dashboard. Put secrets in Render environment settings. [Razorpay integration](https://razorpay.com/docs/payments/payment-gateway/web-integration/standard/integration-steps/)
+- Location search and reverse lookup default to Photon with OpenStreetMap data. The public Photon service is for moderate usage with no availability guarantee. Configure `GEOAPIFY_API_KEY` for its commercial free tier or `PHOTON_BASE_URL` for a dedicated Photon instance. GPS requires HTTPS or localhost and browser permission. [Photon](https://github.com/komoot/photon) · [Geoapify](https://www.geoapify.com/address-autocomplete/)
+- SMS sign-in and password recovery use `SMS_PROVIDER_SID`, `SMS_PROVIDER_AUTH_TOKEN` and `SMS_PROVIDER_PHONE`. Use a sender and route enabled for the countries you serve. For Indian recipients, check the sender registration and template requirements of your route. [Twilio India SMS guidelines](https://www.twilio.com/en-us/guidelines/in/sms)
+- Password users enable recovery under **My Profile → Verify your mobile number** with their current password and an SMS code. **Forgot your password?** on the sign-in screen sends a separate, browser-bound code to that verified number. The default expiry is five minutes.
 
-- Local seeding updates `db.sqlite3`
-- Server seeding updates the production database from `DATABASE_URL`
-- If tutors are visible locally but not on the server, the deployed DB was not seeded before this change
+### Welcome email
+
+A successful sign-in sends a personalised HTML email with a plain-text alternative to accounts with an email address. Local development prints the message to the console. Set `PUBLIC_SITE_URL` to your public HTTPS origin (Render's service URL is the default on Render).
+
+For Gmail on free Render, enable the Gmail API in Google Cloud, create an OAuth client, and authorize the sending mailbox with offline access and the `https://www.googleapis.com/auth/gmail.send` scope. Set `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` and `DEFAULT_FROM_EMAIL` in **Render → Environment**. The From address must belong to the authorized mailbox or a configured sending alias. Use the production OAuth consent configuration for ongoing delivery. [Gmail sending guide](https://developers.google.com/workspace/gmail/api/guides/sending) · [Google offline access](https://developers.google.com/identity/protocols/oauth2/web-server#offline)
+
+For a host that permits outbound SMTP, an alternative is `EMAIL_HOST`, `EMAIL_PORT=587`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD` and `DEFAULT_FROM_EMAIL`. Use the provider-issued SMTP credential. Render free web services block outbound SMTP ports. [Render free service limits](https://render.com/docs/free)
+
+The upgrade hides unpaid listings and disables previously seeded accounts under the reserved demo domain. Existing paid tutors keep their payment status. Tutors with the older online/offline or college answers choose their new setting and grade on the teaching preferences screen.
 
 ## Security
 
@@ -247,41 +245,12 @@ Services:
 - Secure proxy settings for hosted deployments
 - Session hardening in production
 
-## Recent Changes
-
-- Tutor verification status has been removed from the active platform flow
-- Removed the tutor verification badge/system from the active app flow
-- Added richer Kolkata tutor seed data
-- Updated deploy scripts so demo data seeds on the server automatically
-- Kept payment integration in place while allowing transaction pause mode
-
-## Troubleshooting
-
-### Seed data is not showing on the server
-
-Check the following:
-
-1. The server is using `config.settings.production`
-2. `DATABASE_URL` points to the expected production database
-3. The latest deploy includes the updated `build.sh` and `start.sh`
-4. Migrations completed successfully before `seed_data` ran
-
-### Tutors are not live
-
-Check:
-
-1. The tutor profile is complete
-2. `is_published=True`
-3. `DEMO_BYPASS_PAYMENT=True` if transactions are paused
-
 ## Author
 
 **Pawan Kumar**
 
-- Portfolio: `https://pawan-portfolio-dev.vercel.app/`
-- GitHub: `https://github.com/Pawan-1809`
-- Instagram: `https://www.instagram.com/mr.pawan.kumar/`
-- Email: `pawankr16123114@gmail.com`
+- [GitHub source code](https://github.com/Pawan-1809/Tuition_help)
+- [Contact support](mailto:findtutor.support@gmail.com), [request a feature](mailto:findtutor.support@gmail.com?subject=Tuition%20Connect%20feature%20request) or [report a bug](mailto:findtutor.support@gmail.com?subject=Tuition%20Connect%20bug%20report).
 
 ---
 

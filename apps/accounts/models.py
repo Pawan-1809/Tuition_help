@@ -6,10 +6,11 @@ Accounts Models
 Custom User model with role-based access, plus TutorProfile and ParentProfile.
 """
 
+import uuid
+
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.db import models
 from django.utils import timezone
-from django.conf import settings
 from .managers import CustomUserManager
 
 
@@ -33,7 +34,9 @@ class User(AbstractBaseUser, PermissionsMixin):
         EMAIL = 'email', 'Email'
 
     email = models.EmailField('email address', unique=True, blank=True, null=True)
-    phone_number = models.CharField('phone number', max_length=15, unique=True, blank=True, null=True)
+    phone_number = models.CharField('phone number', max_length=16, unique=True, blank=True, null=True)
+    postal_code = models.CharField('PIN / postal code', max_length=12, blank=True)
+    verified_recovery_phone = models.CharField(max_length=16, blank=True, editable=False)
     full_name = models.CharField('full name', max_length=255)
     role = models.CharField('role', max_length=10, choices=Role.choices, default=Role.PARENT)
     auth_provider = models.CharField(
@@ -77,6 +80,24 @@ class User(AbstractBaseUser, PermissionsMixin):
         return self.full_name or self.email or self.phone_number
 
 
+class PhoneChallenge(models.Model):
+    class Purpose(models.TextChoices):
+        ENROLL = 'enroll', 'Verify recovery number'
+        RESET = 'reset', 'Reset password'
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    purpose = models.CharField(max_length=8, choices=Purpose.choices)
+    phone = models.CharField(max_length=16)
+    nonce = models.UUIDField(default=uuid.uuid4, unique=True)
+    digest = models.CharField(max_length=64)
+    issued_at = models.DateTimeField()
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'purpose'], name='one_phone_challenge_per_purpose')]
+
+
 class TutorProfile(models.Model):
     """
     Extended profile for tutors containing teaching details
@@ -89,16 +110,15 @@ class TutorProfile(models.Model):
         OTHER = 'other', 'Other'
 
     class TeachingMethod(models.TextChoices):
-        ONLINE = 'online', 'Online'
-        OFFLINE = 'offline', 'Offline (In-Person)'
-        BOTH = 'both', 'Both'
+        HOME = 'home', 'Home tutor'
+        COACHING = 'coaching', 'Coaching teacher'
 
     class GradeLevel(models.TextChoices):
         ALL = 'all', 'All Levels'
         ELEMENTARY = 'elementary', 'Elementary (K-5)'
         MIDDLE = 'middle', 'Middle School (6-8)'
         HIGH = 'high', 'High School (9-12)'
-        COLLEGE = 'college', 'College'
+        COMPETITIVE = 'competitive', 'Competitive exams'
 
     user = models.OneToOneField(
         User, on_delete=models.CASCADE,
@@ -106,7 +126,7 @@ class TutorProfile(models.Model):
     )
 
     whatsapp_number = models.CharField(
-        'whatsapp number', max_length=15, blank=True, null=True,
+        'whatsapp number', max_length=16, blank=True, null=True,
         help_text="Format: +919876543210. Used for student connections."
     )
     age = models.PositiveIntegerField('age', null=True, blank=True)
@@ -124,8 +144,9 @@ class TutorProfile(models.Model):
     longitude = models.FloatField('longitude', null=True, blank=True)
     teaching_method = models.CharField(
         'teaching method', max_length=10,
-        choices=TeachingMethod.choices, default=TeachingMethod.BOTH
+        choices=TeachingMethod.choices, blank=True, default=''
     )
+    student_count = models.PositiveIntegerField('students at your coaching centre', null=True, blank=True)
     subjects = models.ManyToManyField(
         'tutors.Subject', blank=True,
         related_name='tutor_profiles',
@@ -152,6 +173,7 @@ class TutorProfile(models.Model):
         blank=True, null=True
     )
 
+    is_dummy = models.BooleanField('private dummy profile', default=False)
     is_published = models.BooleanField('published', default=False)
     payment_completed = models.BooleanField('payment completed', default=False)
     onboarding_step = models.PositiveIntegerField('onboarding step', default=1)
@@ -168,21 +190,42 @@ class TutorProfile(models.Model):
     def __str__(self):
         return f"Tutor: {self.user.full_name}"
 
+    @classmethod
+    def public(cls):
+        return cls.objects.filter(is_published=True, payment_completed=True, is_dummy=False,
+                                  user__is_active=True, user__role=User.Role.TUTOR)
+
+    @property
+    def next_required_step(self):
+        if not self.age or not self.gender:
+            return 1
+        if not self.qualifications.strip():
+            return 2
+        if (not self.address or self.latitude is None or self.longitude is None
+                or self.teaching_method not in self.TeachingMethod.values
+                or (self.teaching_method == self.TeachingMethod.COACHING and not self.student_count)
+                or self.grade_level not in self.GradeLevel.values
+                or not self.subjects.exists() or not self.languages.filter(code__in=('en', 'hi')).exists()):
+            return 3
+        if not self.price_per_hour or self.price_per_hour <= 0:
+            return 4
+        return 5
+
     @property
     def is_profile_complete(self):
-        """Check if all required onboarding fields are filled."""
-        required_fields = [
-            self.age, self.gender, self.qualifications,
-            self.address, self.price_per_hour
-        ]
-        return all(required_fields) and self.subjects.exists() and self.languages.exists()
+        return self.next_required_step == 5
 
     @property
     def can_be_published(self):
-        """Profile can only be published if complete and payment is done."""
-        return self.is_profile_complete and (
-            self.payment_completed or settings.DEMO_BYPASS_PAYMENT
-        )
+        return self.payment_completed and not self.is_dummy and self.is_profile_complete
+
+    @property
+    def teaching_setting_label(self):
+        return dict(self.TeachingMethod.choices).get(self.teaching_method, 'Teaching setting pending')
+
+    @property
+    def teaching_languages(self):
+        return [lang for lang in self.languages.all() if lang.code in ('hi', 'en')]
 
     @property
     def subject_list(self):

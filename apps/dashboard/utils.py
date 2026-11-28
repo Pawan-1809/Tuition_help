@@ -39,8 +39,8 @@ def get_tutor_stats():
         'total_profiles': profiles.count(),
         'published': profiles.filter(is_published=True).count(),
         'pending_payment': profiles.filter(payment_completed=False).count(),
-        'online_tutors': profiles.filter(teaching_method='online').count(),
-        'offline_tutors': profiles.filter(teaching_method='offline').count(),
+        'home_tutors': profiles.filter(teaching_method='home').count(),
+        'coaching_teachers': profiles.filter(teaching_method='coaching').count(),
         'both_tutors': profiles.filter(teaching_method='both').count(),
     }
 

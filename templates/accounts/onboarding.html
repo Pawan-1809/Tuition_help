@@ -40,9 +40,11 @@
             </h2>
             <p class="step-subtitle">Step {{ step }} of {{ total_steps }} — Complete your tutor profile</p>
 
+            {% if step == 1 %}{% include 'accounts/recovery_link.html' %}{% endif %}
             <form method="post" enctype="multipart/form-data" id="onboarding-form">
                 {% csrf_token %}
 
+                {{ form.non_field_errors }}
                 {% for field in form %}
                 <div class="form-group">
                     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
@@ -68,10 +70,10 @@
 
                     <button type="submit" class="neu-btn neu-btn-primary neu-btn-lg" id="onboarding-next">
                         {% if step == total_steps %}
-                            <span>Complete & Pay</span>
+                            <span>{% if profile.payment_completed or profile.is_dummy %}Save profile{% else %}Continue to pay ₹{{ registration_fee }}{% endif %}</span>
                             <i data-lucide="credit-card" style="width:18px;height:18px"></i>
                         {% else %}
-                            <span>Next Step</span>
+                            <span>{% if profile.onboarding_step >= 5 %}Save changes{% else %}Next step{% endif %}</span>
                             <i data-lucide="arrow-right" style="width:18px;height:18px"></i>
                         {% endif %}
                     </button>
@@ -80,4 +82,30 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+{% if step == 3 %}
+<script>
+const setting = document.getElementById('id_teaching_method');
+function updateSetting() {
+    const coaching = setting.value === 'coaching';
+    const count = document.getElementById('id_student_count');
+    count.closest('.form-group').hidden = !coaching;
+    count.required = coaching;
+    document.querySelector('.place-picker').closest('.form-group').querySelector('label').textContent =
+        coaching ? 'Coaching centre address' : 'Locality where you offer home tuition';
+}
+setting.addEventListener('change', () => {
+    updateSetting();
+    if (setting.value === 'coaching') {
+        const address = document.querySelector('.place-query');
+        address.value = '';
+        address.dispatchEvent(new Event('input'));
+        address.focus();
+    }
+});
+updateSetting();
+</script>
+{% endif %}
 {% endblock %}

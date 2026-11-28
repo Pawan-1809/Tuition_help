@@ -1,143 +1,59 @@
-{% extends 'base.html' %} {% load static %} {% block title %}Complete Payment{%
-endblock %} {% block content %}
-<div class="checkout-page">
-  <div class="checkout-card">
-    <div class="checkout-icon">
-      <i data-lucide="credit-card"></i>
-    </div>
-
-    <h2>Complete Your <span class="text-gradient">Registration</span></h2>
-    <p style="color: var(--text-muted)">
-      One-time registration fee to publish your tutor profile
-    </p>
-
-    <div class="checkout-amount">₹{{ amount }}</div>
-
-    <div class="checkout-details">
-      <div class="checkout-detail-row">
-        <span style="color: var(--text-muted)">Registration Fee</span>
-        <span>₹{{ amount }}</span>
-      </div>
-      <div class="checkout-detail-row">
-        <span style="color: var(--text-muted)">GST</span>
-        <span>Included</span>
-      </div>
-      <div class="checkout-detail-row">
-        <span>Total</span>
-        <span class="text-gradient" style="font-size: var(--text-lg)"
-          >₹{{ amount }}</span
-        >
-      </div>
-    </div>
-
-    {% if dev_mode %}
-    <!-- Dev mode: Skip payment -->
-    <form method="post" action="{% url 'payments:verify' %}" id="dev-pay-form">
+{% extends 'base.html' %}
+{% block title %}Publish tutor profile{% endblock %}
+{% block content %}
+<div class="checkout-page"><div class="checkout-card">
+  <h1>Publish your tutor profile</h1>
+  <p>One-time platform registration fee</p>
+  <div class="checkout-amount">₹{{ amount }}</div>
+  {% if ready %}
+    <form id="checkout-form" method="post" data-verify="{% url 'payments:verify' %}">
       {% csrf_token %}
-      <button
-        type="button"
-        class="neu-btn neu-btn-primary neu-btn-lg"
-        style="width: 100%"
-        id="pay-btn"
-        onclick="devPayment()"
-      >
-        <i data-lucide="zap" style="width: 20px; height: 20px"></i>
-        <span>Pay ₹{{ amount }} (Dev Mode)</span>
-      </button>
+      <button class="neu-btn neu-btn-primary" type="submit">Pay ₹{{ amount }} with Razorpay</button>
     </form>
-    {% else %}
-    <button
-      type="button"
-      class="neu-btn neu-btn-primary neu-btn-lg"
-      style="width: 100%"
-      id="pay-btn"
-      onclick="startPayment()"
-    >
-      <i data-lucide="lock" style="width: 20px; height: 20px"></i>
-      <span>Pay ₹{{ amount }} Securely</span>
-    </button>
-    {% endif %}
-
-    <p
-      style="
-        margin-top: var(--space-6);
-        font-size: var(--text-xs);
-        color: var(--text-muted);
-        text-align: center;
-      "
-    >
-      <i
-        data-lucide="shield-check"
-        style="width: 12px; height: 12px; display: inline"
-      ></i>
-      Secured by Razorpay. 100% safe & encrypted.
-    </p>
-  </div>
-</div>
-{% endblock %} {% block extra_js %} {% if not dev_mode %}
-<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
-{% endif %}
-<script>
-  {% if dev_mode %}
-  function devPayment() {
-      fetch('{% url "payments:verify" %}', {
-          method: 'POST',
-          headers: {
-              'Content-Type': 'application/json',
-              'X-CSRFToken': '{{ csrf_token }}'
-          },
-          body: JSON.stringify({
-              razorpay_order_id: '{{ order_id }}',
-              razorpay_payment_id: 'dev_pay_{{ user.pk }}',
-              razorpay_signature: 'dev_sig_{{ user.pk }}'
-          })
-      })
-      .then(res => res.json())
-      .then(data => {
-          if (data.success) {
-              window.location.href = '{% url "payments:success" %}';
-          } else {
-              alert('Payment failed: ' + data.error);
-          }
-      });
-  }
   {% else %}
-  function startPayment() {
-      const options = {
-          key: '{{ razorpay_key_id }}',
-          amount: {{ amount }} * 100,
-          currency: 'INR',
-          name: 'Tuition Connect',
-          description: 'Tutor Registration Fee',
-          order_id: '{{ order_id }}',
-          handler: function(response) {
-              fetch('{% url "payments:verify" %}', {
-                  method: 'POST',
-                  headers: {
-                      'Content-Type': 'application/json',
-                      'X-CSRFToken': '{{ csrf_token }}'
-                  },
-                  body: JSON.stringify(response)
-              })
-              .then(res => res.json())
-              .then(data => {
-                  if (data.success) {
-                      window.location.href = '{% url "payments:success" %}';
-                  } else {
-                      alert('Verification failed: ' + data.error);
-                  }
-              });
-          },
-          prefill: {
-              name: '{{ user.full_name }}',
-              email: '{{ user.email|default:"" }}',
-              contact: '{{ user.phone_number|default:"" }}'
-          },
-          theme: { color: '#6c5ce7' }
-      };
-      const rzp = new Razorpay(options);
-      rzp.open();
-  }
+    <p>Checkout is temporarily unavailable. Your profile is saved privately. Return here to publish when payments are available.</p>
   {% endif %}
+  <p id="checkout-status" role="status"></p>
+  <a href="{% url 'accounts:profile' %}">Back to my profile</a>
+</div></div>
+{% endblock %}
+{% block extra_js %}
+{% if ready %}
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+const form = document.getElementById('checkout-form');
+const statusText = document.getElementById('checkout-status');
+const pay = form.querySelector('button');
+const headers = {'X-CSRFToken': form.elements.csrfmiddlewaretoken.value, 'Content-Type': 'application/json'};
+form.addEventListener('submit', async event => {
+    event.preventDefault();
+    pay.disabled = true;
+    statusText.textContent = 'Opening checkout…';
+    try {
+        if (!window.Razorpay) throw Error('Checkout could not load. Refresh to try again.');
+        const response = await fetch(form.action, {method: 'POST', headers});
+        const order = await response.json();
+        if (!response.ok) throw Error(order.error);
+        if (order.redirect) return location.assign(order.redirect);
+        const checkout = new Razorpay({...order, name: 'Tuition Connect', description: 'One-time platform registration fee',
+            modal: {ondismiss() { pay.disabled = false; statusText.textContent = 'Checkout closed. You can try again.'; }},
+            async handler(details) {
+                pay.disabled = true;
+                statusText.textContent = 'Confirming payment…';
+                try {
+                    const verification = await fetch(form.dataset.verify, {method: 'POST', headers, body: JSON.stringify(details)});
+                    const result = await verification.json();
+                    if (result.redirect) return location.assign(result.redirect);
+                    statusText.textContent = result.message || result.error || 'Check your profile for payment confirmation.';
+                } catch { statusText.textContent = 'Confirmation is delayed. Check your profile before trying again.'; }
+            }
+        });
+        checkout.open();
+    } catch (error) {
+        statusText.textContent = error.message || 'Unable to open checkout. Try again.';
+        pay.disabled = false;
+    }
+});
 </script>
+{% endif %}
 {% endblock %}

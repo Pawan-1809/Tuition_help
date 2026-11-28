@@ -15,7 +15,7 @@ and distance. Start learning today!{% endblock %} {% block content %}
       <div class="hero-text">
         <div class="hero-tag">
           <span class="dot"></span>
-          <span>Trusted by thousands of learners</span>
+          <span>Home tuition and coaching</span>
         </div>
 
         <h1>
@@ -39,7 +39,7 @@ and distance. Start learning today!{% endblock %} {% block content %}
             <span>Find a Tutor</span>
           </a>
           <a
-            href="{% url 'accounts:register' %}"
+            href="{% url 'accounts:register' %}?role=tutor"
             class="neu-btn neu-btn-outline neu-btn-lg"
             id="hero-cta-join"
           >
@@ -52,20 +52,20 @@ and distance. Start learning today!{% endblock %} {% block content %}
           <div class="hero-stat">
             <div
               class="hero-stat-number"
-              data-count="{{ total_tutors|default:'500' }}"
+              data-count="{{ total_tutors }}"
             >
-              0
+              {{ total_tutors }}
             </div>
             <div class="hero-stat-label">Active Tutors</div>
           </div>
           <div class="hero-stat">
             <div
               class="hero-stat-number"
-              data-count="{{ total_users|default:'2000' }}"
+              data-count="{{ total_users }}"
             >
-              0
+              {{ total_users }}
             </div>
-            <div class="hero-stat-label">Happy Students</div>
+            <div class="hero-stat-label">Parent &amp; student accounts</div>
           </div>
         </div>
       </div>
@@ -90,7 +90,7 @@ and distance. Start learning today!{% endblock %} {% block content %}
                     data-lucide="monitor"
                     style="width: 12px; height: 12px"
                   ></i>
-                  Online</span
+                  Home tutor</span
                 >
               </div>
             </div>
@@ -390,7 +390,7 @@ and distance. Start learning today!{% endblock %} {% block content %}
             </h4>
             <p style="font-size: var(--text-sm); margin: 0">
               Fill out your qualifications, subjects, languages, and set your
-              hourly price.
+              monthly tuition fee.
             </p>
           </div>
         </div>
@@ -427,7 +427,7 @@ and distance. Start learning today!{% endblock %} {% block content %}
               Pay & Go Live
             </h4>
             <p style="font-size: var(--text-sm); margin: 0">
-              Complete a one-time registration fee through Razorpay and your
+              Complete a one-time platform registration fee through Razorpay and your
               profile goes live instantly.
             </p>
           </div>
@@ -454,7 +454,7 @@ and distance. Start learning today!{% endblock %} {% block content %}
           margin: 0 auto var(--space-10);
         "
       >
-        Join thousands of students and tutors already on Tuition Connect. It's
+        Find a tutor or create your teaching profile. It's
         free to browse!
       </p>
       <div class="hero-actions" style="justify-content: center">
@@ -467,7 +467,7 @@ and distance. Start learning today!{% endblock %} {% block content %}
           <span>Browse Tutors</span>
         </a>
         <a
-          href="{% url 'accounts:register' %}"
+          href="{% url 'accounts:register' %}?role=tutor"
           class="neu-btn neu-btn-outline neu-btn-lg"
           id="cta-register"
         >

@@ -26,6 +26,7 @@ DJANGO_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'django.contrib.sites',
+    'django.forms',
     'django.contrib.humanize',
     'channels',
 ]
@@ -84,6 +85,8 @@ TEMPLATES = [
     },
 ]
 
+FORM_RENDERER = 'django.forms.renderers.TemplatesSetting'
+
 WSGI_APPLICATION = 'config.wsgi.application'
 ASGI_APPLICATION = 'config.asgi.application'
 
@@ -108,11 +111,10 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', BASE_DIR / 'media'))
 
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
@@ -141,6 +143,8 @@ LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/accounts/redirect/'
 LOGOUT_REDIRECT_URL = '/'
 
+GOOGLE_LOGIN_ENABLED = bool(os.getenv('GOOGLE_CLIENT_ID', '').endswith('.apps.googleusercontent.com') and os.getenv('GOOGLE_CLIENT_SECRET'))
+
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
         'APP': {
@@ -152,6 +156,7 @@ SOCIALACCOUNT_PROVIDERS = {
     }
 }
 
+SOCIALACCOUNT_ADAPTER = 'apps.accounts.adapters.TuitionSocialAccountAdapter'
 SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_LOGIN_ON_GET = True
 
@@ -161,10 +166,15 @@ RAZORPAY_KEY_SECRET = os.getenv('RAZORPAY_KEY_SECRET', '')
 RAZORPAY_WEBHOOK_SECRET = os.getenv('RAZORPAY_WEBHOOK_SECRET', '')
 RAZORPAY_REGISTRATION_FEE = int(os.getenv('RAZORPAY_REGISTRATION_FEE', '499'))
 
-# Demo toggle: allow publishing tutor profiles without payment.
-DEMO_BYPASS_PAYMENT = os.getenv('DEMO_BYPASS_PAYMENT', 'True').lower() in ('true', '1', 'yes')
 
 
+GEOAPIFY_API_KEY = os.getenv('GEOAPIFY_API_KEY', '')
+PHOTON_BASE_URL = os.getenv('PHOTON_BASE_URL', 'https://photon.komoot.io').rstrip('/')
+
+SMS_PROVIDER_SID = os.getenv('SMS_PROVIDER_SID', '')
+SMS_PROVIDER_AUTH_TOKEN = os.getenv('SMS_PROVIDER_AUTH_TOKEN', '')
+SMS_PROVIDER_PHONE = os.getenv('SMS_PROVIDER_PHONE', '')
+SMS_ENABLED = SMS_PROVIDER_SID.startswith('AC') and bool(SMS_PROVIDER_AUTH_TOKEN and SMS_PROVIDER_PHONE)
 OTP_EXPIRY_SECONDS = int(os.getenv('OTP_EXPIRY_SECONDS', '300'))
 
 
@@ -175,13 +185,25 @@ CORS_ALLOWED_ORIGINS = [
 ]
 
 
-DEVELOPER_CREDITS = {
-    'name': 'Pawan Kumar',
-    'website': 'https://pawan-portfolio-dev.vercel.app/',
-    'github': 'https://github.com/Pawan-1809',
-    'instagram': 'https://www.instagram.com/mr.pawan.kumar/',
-    'email': 'pawankr16123114@gmail.com',
+SITE_CONTACT = {
+    'email': 'findtutor.support@gmail.com',
+    'source_url': 'https://github.com/Pawan-1809/Tuition_help',
 }
+
+PUBLIC_SITE_URL = (os.getenv('PUBLIC_SITE_URL') or os.getenv('RENDER_EXTERNAL_URL') or 'http://localhost:8000').rstrip('/')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL') or 'Tuition Connect <findtutor.support@gmail.com>'
+GMAIL_CLIENT_ID = os.getenv('GMAIL_CLIENT_ID', '')
+GMAIL_CLIENT_SECRET = os.getenv('GMAIL_CLIENT_SECRET', '')
+GMAIL_REFRESH_TOKEN = os.getenv('GMAIL_REFRESH_TOKEN', '')
+EMAIL_HOST = os.getenv('EMAIL_HOST', '')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT') or '587')
+EMAIL_USE_TLS = True
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
+EMAIL_TIMEOUT = 5
+if GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN:
+    EMAIL_BACKEND = 'apps.accounts.mail.GmailBackend'
+WELCOME_EMAIL_ENABLED = bool(EMAIL_HOST or (GMAIL_CLIENT_ID and GMAIL_CLIENT_SECRET and GMAIL_REFRESH_TOKEN))
 
 
 CHANNEL_LAYERS = {

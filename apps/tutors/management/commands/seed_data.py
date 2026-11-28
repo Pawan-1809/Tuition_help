@@ -4,6 +4,7 @@ Seed Database Command
 Populates lookup tables and demo tutor data for local development.
 """
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.db import transaction
@@ -29,11 +30,11 @@ KOLKATA_TUTORS = [
         "address": "Flat 3B, Southern Avenue, Lake Market, Kolkata, West Bengal 700029",
         "latitude": 22.5177,
         "longitude": 88.3496,
-        "teaching_method": TutorProfile.TeachingMethod.BOTH,
+        "teaching_method": TutorProfile.TeachingMethod.HOME,
         "grade_level": TutorProfile.GradeLevel.HIGH,
         "price_per_hour": 1800,
         "subjects": ["Mathematics", "Physics", "JEE Preparation"],
-        "languages": ["English", "Hindi", "Bengali"],
+        "languages": ["English", "Hindi"],
         "review_refs": ["madhumita", "sourav"],
     },
     {
@@ -49,11 +50,11 @@ KOLKATA_TUTORS = [
         "address": "12/4 Hindustan Park, Gariahat, Kolkata, West Bengal 700029",
         "latitude": 22.5185,
         "longitude": 88.3647,
-        "teaching_method": TutorProfile.TeachingMethod.BOTH,
-        "grade_level": TutorProfile.GradeLevel.COLLEGE,
+        "teaching_method": TutorProfile.TeachingMethod.HOME,
+        "grade_level": TutorProfile.GradeLevel.COMPETITIVE,
         "price_per_hour": 1500,
         "subjects": ["English", "Spoken English", "Public Speaking"],
-        "languages": ["English", "Hindi", "Bengali"],
+        "languages": ["English", "Hindi"],
         "review_refs": ["puja", "madhumita"],
     },
     {
@@ -69,11 +70,11 @@ KOLKATA_TUTORS = [
         "address": "204 Salt Lake Sector 1, Bidhannagar, Kolkata, West Bengal 700064",
         "latitude": 22.5958,
         "longitude": 88.4173,
-        "teaching_method": TutorProfile.TeachingMethod.ONLINE,
-        "grade_level": TutorProfile.GradeLevel.COLLEGE,
+        "teaching_method": TutorProfile.TeachingMethod.HOME,
+        "grade_level": TutorProfile.GradeLevel.COMPETITIVE,
         "price_per_hour": 2200,
         "subjects": ["Computer Science", "Coding & Programming", "Mathematics"],
-        "languages": ["English", "Hindi", "Bengali"],
+        "languages": ["English", "Hindi"],
         "review_refs": ["arijit"],
     },
     {
@@ -89,11 +90,11 @@ KOLKATA_TUTORS = [
         "address": "9A Shyambazar Street, Shyambazar, Kolkata, West Bengal 700004",
         "latitude": 22.6025,
         "longitude": 88.3736,
-        "teaching_method": TutorProfile.TeachingMethod.BOTH,
+        "teaching_method": TutorProfile.TeachingMethod.HOME,
         "grade_level": TutorProfile.GradeLevel.HIGH,
         "price_per_hour": 1700,
         "subjects": ["Chemistry", "Biology", "NEET Preparation"],
-        "languages": ["English", "Hindi", "Bengali"],
+        "languages": ["English", "Hindi"],
         "review_refs": ["puja"],
     },
     {
@@ -109,11 +110,11 @@ KOLKATA_TUTORS = [
         "address": "31/2 Dum Dum Road, Dum Dum, Kolkata, West Bengal 700074",
         "latitude": 22.6248,
         "longitude": 88.4219,
-        "teaching_method": TutorProfile.TeachingMethod.OFFLINE,
+        "teaching_method": TutorProfile.TeachingMethod.COACHING,
         "grade_level": TutorProfile.GradeLevel.HIGH,
         "price_per_hour": 1300,
         "subjects": ["History", "Political Science", "UPSC/IAS"],
-        "languages": ["English", "Hindi", "Bengali"],
+        "languages": ["English", "Hindi"],
         "review_refs": ["sourav"],
     },
     {
@@ -129,11 +130,11 @@ KOLKATA_TUTORS = [
         "address": "89A Rashbehari Avenue, Ballygunge, Kolkata, West Bengal 700019",
         "latitude": 22.5269,
         "longitude": 88.3654,
-        "teaching_method": TutorProfile.TeachingMethod.BOTH,
-        "grade_level": TutorProfile.GradeLevel.COLLEGE,
+        "teaching_method": TutorProfile.TeachingMethod.HOME,
+        "grade_level": TutorProfile.GradeLevel.COMPETITIVE,
         "price_per_hour": 1400,
         "subjects": ["Accountancy", "Economics", "CAT/MBA"],
-        "languages": ["English", "Hindi", "Bengali"],
+        "languages": ["English", "Hindi"],
         "review_refs": ["madhumita"],
     },
     {
@@ -149,11 +150,11 @@ KOLKATA_TUTORS = [
         "address": "55 Prince Anwar Shah Road, Tollygunge, Kolkata, West Bengal 700033",
         "latitude": 22.4973,
         "longitude": 88.3619,
-        "teaching_method": TutorProfile.TeachingMethod.BOTH,
+        "teaching_method": TutorProfile.TeachingMethod.HOME,
         "grade_level": TutorProfile.GradeLevel.HIGH,
         "price_per_hour": 1900,
         "subjects": ["Physics", "Mathematics", "GATE"],
-        "languages": ["English", "Hindi", "Bengali"],
+        "languages": ["English", "Hindi"],
         "review_refs": ["arijit", "puja"],
     },
     {
@@ -169,11 +170,11 @@ KOLKATA_TUTORS = [
         "address": "17 Behala Tram Depot Road, Behala, Kolkata, West Bengal 700034",
         "latitude": 22.5006,
         "longitude": 88.3182,
-        "teaching_method": TutorProfile.TeachingMethod.OFFLINE,
+        "teaching_method": TutorProfile.TeachingMethod.COACHING,
         "grade_level": TutorProfile.GradeLevel.MIDDLE,
         "price_per_hour": 900,
         "subjects": ["Bengali", "Social Studies", "History"],
-        "languages": ["English", "Hindi", "Bengali"],
+        "languages": ["English", "Hindi"],
         "review_refs": ["sourav"],
     },
 ]
@@ -270,12 +271,18 @@ REVIEWS = {
 class Command(BaseCommand):
     help = "Seeds the database with lookup tables and demo Kolkata tutors"
 
+    def add_arguments(self, parser):
+        parser.add_argument("--lookups-only", action="store_true")
+
     @transaction.atomic
     def handle(self, *args, **options):
         self.stdout.write("Seeding database...\n")
 
         self._seed_subjects()
         self._seed_languages()
+
+        if options["lookups_only"] or not settings.DEBUG:
+            return
 
         parent_users = self._seed_parents()
         tutor_profiles = self._seed_tutors()
@@ -342,23 +349,7 @@ class Command(BaseCommand):
         )
 
     def _seed_languages(self):
-        languages = [
-            ("English", "en"),
-            ("Hindi", "hi"),
-            ("Bengali", "bn"),
-            ("Telugu", "te"),
-            ("Marathi", "mr"),
-            ("Tamil", "ta"),
-            ("Gujarati", "gu"),
-            ("Urdu", "ur"),
-            ("Kannada", "kn"),
-            ("Odia", "or"),
-            ("Malayalam", "ml"),
-            ("Punjabi", "pa"),
-            ("Assamese", "as"),
-            ("Maithili", "mai"),
-            ("Sanskrit", "sa"),
-        ]
+        languages = [("Hindi", "hi"), ("English", "en")]
 
         created_count = 0
         for name, code in languages:
@@ -417,6 +408,7 @@ class Command(BaseCommand):
             profile.latitude = tutor_data["latitude"]
             profile.longitude = tutor_data["longitude"]
             profile.teaching_method = tutor_data["teaching_method"]
+            profile.student_count = 24 if profile.teaching_method == TutorProfile.TeachingMethod.COACHING else None
             profile.grade_level = tutor_data["grade_level"]
             profile.price_per_hour = tutor_data["price_per_hour"]
             profile.is_published = True

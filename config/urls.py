@@ -4,7 +4,7 @@ Tuition Connect — Root URL Configuration
 
 from django.contrib import admin
 from django.conf import settings
-from django.conf.urls.static import static
+from apps.accounts.views import profile_photo
 from django.urls import path, include
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -25,8 +25,8 @@ def home_view(request):
     total_users = 0
     
     try:
-        total_tutors = TutorProfile.objects.filter(is_published=True).count()
-        total_users = User.objects.count()
+        total_tutors = TutorProfile.public().count()
+        total_users = User.objects.filter(role='parent', is_active=True).count()
     except Exception:
         # Failsafe if hitting home_view during fresh deploy before tables exist
         pass
@@ -39,6 +39,7 @@ def home_view(request):
 
 
 urlpatterns = [
+    path('media/profile_photos/<path:filename>', profile_photo, name='profile_photo'),
     # Home
     path('', home_view, name='home'),
 
@@ -64,10 +65,6 @@ urlpatterns = [
     # Chat
     path('chat/', include('apps.chat.urls', namespace='chat')),
 ]
-
-# Serve media files in development
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
 # Admin site customization
 admin.site.site_header = 'Tuition Connect Administration'

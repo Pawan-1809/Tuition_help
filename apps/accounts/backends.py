@@ -18,18 +18,12 @@ class PhoneOTPBackend(BaseBackend):
 
     def authenticate(self, request, phone_number=None, **kwargs):
         """Authenticate user by phone number (OTP already verified in view)."""
-        if phone_number is None:
-            return None
-        try:
-            user = User.objects.get(phone_number=phone_number, is_active=True)
-            return user
-        except User.DoesNotExist:
-            return None
+        return None  # The OTP view logs in only after successful verification.
 
     def get_user(self, user_id):
         """Retrieve user by primary key."""
         try:
-            return User.objects.get(pk=user_id)
+            return User.objects.get(pk=user_id, is_active=True)
         except User.DoesNotExist:
             return None
 
@@ -46,11 +40,11 @@ class EmailOrPhoneBackend(BaseBackend):
         try:
             # Check if input is phone number or email
             if '@' in username:
-                user = User.objects.get(email=username)
+                user = User.objects.get(email__iexact=username)
             else:
                 user = User.objects.get(phone_number=username)
                 
-        except User.DoesNotExist:
+        except (User.DoesNotExist, User.MultipleObjectsReturned):
             return None
             
         if user.check_password(password) and user.is_active:
@@ -60,6 +54,6 @@ class EmailOrPhoneBackend(BaseBackend):
 
     def get_user(self, user_id):
         try:
-            return User.objects.get(pk=user_id)
+            return User.objects.get(pk=user_id, is_active=True)
         except User.DoesNotExist:
             return None

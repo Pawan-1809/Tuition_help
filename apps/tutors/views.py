@@ -7,7 +7,10 @@ Tutor directory, search, filter, and detail views.
 """
 
 import math
-import logging
+from django.db.models import Case, F, FloatField, When
+from django.db.models.functions import ACos, Cos, Greatest, Least, Radians, Sin
+from apps.accounts.contact_fields import LANGUAGES
+from apps.accounts.places import coordinates
 from django.shortcuts import render, get_object_or_404
 from django.core.paginator import Paginator
 from django.http import JsonResponse
@@ -17,64 +20,54 @@ from django.shortcuts import redirect
 from django.db.models import Avg
 
 from apps.accounts.models import TutorProfile
-from .models import Subject, Language, Review
+from .models import Subject, Review
 from .filters import TutorDirectoryFilter
 
 
-logger = logging.getLogger(__name__)
-
-
 def directory_view(request):
-    """
-    Main tutor directory with filtering, sorting, and pagination.
-    Only shows published tutors.
-    """
-    empty_qs = TutorProfile.objects.none()
-    page_obj = Paginator(empty_qs, 12).get_page(1)
-    tutor_filter = TutorDirectoryFilter(request.GET, queryset=empty_qs)
-    subjects = []
-    languages = []
-    total_results = 0
-
-    try:
-        queryset = TutorProfile.objects.filter(
-            is_published=True,
-        ).select_related('user').prefetch_related('subjects', 'languages')
-
-        tutor_filter = TutorDirectoryFilter(request.GET, queryset=queryset)
-        filtered_qs = tutor_filter.qs
-
-        user_lat = request.GET.get('lat')
-        user_lng = request.GET.get('lng')
-        max_distance = request.GET.get('distance')  # in km
-
-        if user_lat and user_lng and max_distance:
+    queryset = TutorProfile.public().select_related('user').prefetch_related('subjects', 'languages')
+    filter_params = request.GET.copy()
+    legacy_language = filter_params.get('language', '')
+    if legacy_language.isdecimal() and len(legacy_language) < 19:
+        from .models import Language
+        code = Language.objects.filter(pk=legacy_language, code__in=('hi', 'en')).values_list('code', flat=True).first()
+        if code:
+            filter_params['language'] = code
+    if filter_params.get('sort_by') == 'distance':
+        filter_params.pop('sort_by')
+    tutor_filter = TutorDirectoryFilter(filter_params, queryset=queryset)
+    queryset = tutor_filter.qs
+    sort = request.GET.get('sort_by', '')
+    point = coordinates(request.GET.get('lat'), request.GET.get('lng'))
+    radius = request.GET.get('distance')
+    if point and (sort == 'distance' or radius):
+        lat, lon = map(math.radians, point)
+        cosine = (math.sin(lat) * Sin(Radians('latitude')) +
+                  math.cos(lat) * Cos(Radians('latitude')) * Cos(Radians('longitude') - lon))
+        km = 6371.0 * ACos(Least(1.0, Greatest(-1.0, cosine)))
+        queryset = queryset.annotate(distance_km=Case(
+            When(latitude__range=(-90, 90), longitude__range=(-180, 180), then=km), output_field=FloatField()))
+        if radius:
             try:
-                user_lat = float(user_lat)
-                user_lng = float(user_lng)
-                max_distance = float(max_distance)
-                filtered_qs = _filter_by_distance(filtered_qs, user_lat, user_lng, max_distance)
-            except (ValueError, TypeError):
+                limit = float(radius)
+                if math.isfinite(limit) and limit >= 0:
+                    queryset = queryset.filter(distance_km__lte=limit)
+            except ValueError:
                 pass
-
-        paginator = Paginator(filtered_qs, 12)  # 12 tutors per page
-        page_number = request.GET.get('page', 1)
-        page_obj = paginator.get_page(page_number)
-
-        subjects = Subject.objects.filter(is_active=True)
-        languages = Language.objects.all()
-        total_results = filtered_qs.count()
-    except Exception:
-        logger.exception('Failed to load tutor directory data')
-
-    context = {
-        'page_obj': page_obj,
-        'tutor_filter': tutor_filter,
-        'subjects': subjects,
-        'languages': languages,
-        'total_results': total_results,
-        'teaching_methods': TutorProfile.TeachingMethod.choices if hasattr(TutorProfile, 'TeachingMethod') else [],
-    }
+        if sort == 'distance':
+            queryset = queryset.order_by(F('distance_km').asc(nulls_last=True), 'pk')
+    elif sort == 'distance':
+        messages.info(request, 'Choose Nearest first and allow location access to sort by distance.')
+    if sort in ('price', '-price'):
+        queryset = queryset.order_by(sort.replace('price', 'price_per_hour'), 'pk')
+    paginator = Paginator(queryset, 12)
+    page_obj = paginator.get_page(request.GET.get('page'))
+    params = request.GET.copy()
+    params.pop('page', None)
+    context = {'page_obj': page_obj, 'total_results': paginator.count, 'query_string': params.urlencode(),
+               'subjects': Subject.objects.filter(is_active=True), 'languages': LANGUAGES,
+               'teaching_methods': TutorProfile.TeachingMethod.choices, 'grades': TutorProfile.GradeLevel.choices,
+               'prices': TutorDirectoryFilter.PRICE_RANGE_CHOICES, 'show_distance': sort == 'distance' and point}
 
     if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
         return render(request, 'tutors/partials/tutor_cards.html', context)
@@ -85,13 +78,11 @@ def directory_view(request):
 def tutor_detail_view(request, pk):
     """Detailed view of a single tutor profile."""
     tutor = get_object_or_404(
-        TutorProfile.objects.select_related('user').prefetch_related('subjects', 'languages'),
+        TutorProfile.public().select_related('user').prefetch_related('subjects', 'languages'),
         pk=pk,
-        is_published=True,
     )
 
-    related_tutors = TutorProfile.objects.filter(
-        is_published=True,
+    related_tutors = TutorProfile.public().filter(
         subjects__in=tutor.subjects.all()
     ).exclude(pk=tutor.pk).distinct()[:4]
 
@@ -119,7 +110,7 @@ def submit_review(request, pk):
             messages.error(request, 'Only parents can submit reviews.')
             return redirect('tutors:detail', pk=pk)
 
-        tutor = get_object_or_404(TutorProfile, pk=pk)
+        tutor = get_object_or_404(TutorProfile.public(), pk=pk)
         rating = request.POST.get('rating')
         comment = request.POST.get('comment', '')
 
@@ -150,9 +141,7 @@ def tutor_search_api(request):
     if len(query) < 2:
         return JsonResponse({'results': []})
 
-    tutors = TutorProfile.objects.filter(
-        is_published=True,
-    ).filter(
+    tutors = TutorProfile.public().filter(
         user__full_name__icontains=query
     ).select_related('user').values(
         'pk', 'user__full_name', 'price_per_hour', 'teaching_method'
@@ -166,38 +155,3 @@ def tutor_search_api(request):
     } for t in tutors]
 
     return JsonResponse({'results': results})
-
-
-def _haversine_distance(lat1, lon1, lat2, lon2):
-    """Calculate the great-circle distance between two points in km."""
-    R = 6371  # Earth's radius in km
-
-    lat1, lon1, lat2, lon2 = map(math.radians, [lat1, lon1, lat2, lon2])
-    dlat = lat2 - lat1
-    dlon = lon2 - lon1
-
-    a = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-    c = 2 * math.asin(math.sqrt(a))
-
-    return R * c
-
-
-def _filter_by_distance(queryset, user_lat, user_lng, max_distance_km):
-    """Filter queryset to only include tutors within max_distance_km."""
-
-    tutors_with_coords = queryset.exclude(
-        latitude__isnull=True
-    ).exclude(
-        longitude__isnull=True
-    )
-
-    nearby_ids = []
-    for tutor in tutors_with_coords:
-        distance = _haversine_distance(
-            user_lat, user_lng,
-            tutor.latitude, tutor.longitude
-        )
-        if distance <= max_distance_km:
-            nearby_ids.append(tutor.pk)
-
-    return queryset.filter(pk__in=nearby_ids)

@@ -6,9 +6,6 @@
    and a cohesive color palette.
    ============================================ */
 
-/* ── Google Fonts ────────────────────────────── */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600;700;800;900&display=swap");
-
 /* ── CSS Custom Properties (Design Tokens) ──── */
 :root {
   /* ── Color Palette ─────────────────────── */
@@ -20,7 +17,7 @@
 
   --text-primary: #2d3436;
   --text-secondary: #636e72;
-  --text-muted: #95a5a6;
+  --text-muted: #536170;
   --text-white: #f5f6fa;
 
   --accent-primary: #6c5ce7;

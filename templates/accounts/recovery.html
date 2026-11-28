@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}{% if enrolling %}Verify recovery number{% else %}Reset password{% endif %}{% endblock %}
+{% block content %}
+<div class="auth-page"><div class="auth-container"><div class="auth-card">
+  <h1 class="auth-title">{% if enrolling %}Verify recovery number{% elif confirm %}Choose a new password{% else %}Forgot your password?{% endif %}</h1>
+  {% if sms_available %}
+    <p>{% if confirm %}If an eligible number was entered, use the six-digit code sent by SMS. You can request another code after one minute.{% elif enrolling %}Confirm your password and mobile number. Once verified, this will be your account’s contact and recovery number.{% else %}Enter the mobile number you verified in your profile. We'll send a code to reset your password.{% endif %}</p>
+    <form method="post">
+      {% csrf_token %}{{ form.non_field_errors }}
+      {% for field in form %}
+      <div class="form-group recovery-field">
+        {{ field.label_tag }} {{ field }}
+        {% if field.help_text %}<div class="helptext">{{ field.help_text }}</div>{% endif %}
+        {{ field.errors }}
+      </div>
+      {% endfor %}
+      <button class="neu-btn neu-btn-primary" type="submit">{% if confirm %}{% if enrolling %}Verify number{% else %}Reset password{% endif %}{% else %}Send SMS code{% endif %}</button>
+    </form>
+    {% if confirm %}<p><a href="{% if enrolling %}{% url 'accounts:enroll_phone' %}{% else %}{% url 'accounts:start_reset' %}{% endif %}">Request another code</a></p>{% endif %}
+  {% else %}
+    <p>SMS is currently unavailable. Contact <a href="mailto:{{ support_email }}">{{ support_email }}</a> for help with your account.</p>
+  {% endif %}
+  <div class="auth-footer">
+    {% if enrolling %}<a href="{% url 'accounts:profile' %}">Back to profile</a>
+    {% else %}<a href="{% url 'accounts:login' %}">Back to sign in</a> · <a href="mailto:{{ support_email }}">Get help</a>{% endif %}
+  </div>
+</div></div></div>
+{% endblock %}

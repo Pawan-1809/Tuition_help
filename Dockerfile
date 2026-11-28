@@ -32,7 +32,7 @@ ENV DJANGO_SETTINGS_MODULE=config.settings.production
 RUN mkdir -p /app/staticfiles /app/media
 
 # Collect static files (will be served by whitenoise)
-RUN python manage.py collectstatic --noinput --settings=config.settings.production 2>/dev/null || true
+RUN python manage.py collectstatic --noinput --settings=config.settings.production
 
 # Create non-root user for security
 RUN addgroup --system django && \
@@ -47,5 +47,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/')" || exit 1
 
-# Default command: migrate, seed demo data, then run ASGI server.
-CMD ["sh", "-c", "python manage.py migrate --no-input && python manage.py seed_data && daphne -b 0.0.0.0 -p ${PORT:-8000} config.asgi:application"]
+# Populate reference data before serving requests.
+CMD ["sh", "-c", "python manage.py migrate --no-input && python manage.py seed_data --lookups-only && exec daphne -b 0.0.0.0 -p ${PORT:-8000} config.asgi:application"]

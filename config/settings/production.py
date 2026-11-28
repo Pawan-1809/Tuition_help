@@ -9,8 +9,6 @@ from .base import *  # noqa: F401, F403
 
 DEBUG = False
 
-# Temporary demo override: disable payment requirement for tutor publishing.
-DEMO_BYPASS_PAYMENT = True
 
 ALLOWED_HOSTS = [
     host.strip() for host in os.getenv('DJANGO_ALLOWED_HOSTS', '').split(',') if host.strip()
@@ -44,6 +42,8 @@ DATABASES = {
 REDIS_URL = os.getenv('REDIS_URL', '').strip()
 
 if REDIS_URL:
+    CHANNEL_LAYERS = {'default': {'BACKEND': 'channels_redis.core.RedisChannelLayer',
+                                  'CONFIG': {'hosts': [REDIS_URL]}}}
     CACHES = {
         'default': {
             'BACKEND': 'django_redis.cache.RedisCache',
@@ -68,7 +68,9 @@ else:
 SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
-SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'False').lower() == 'true'
+SECURE_SSL_REDIRECT = os.getenv('SECURE_SSL_REDIRECT', 'True').lower() == 'true'
+SECURE_REDIRECT_EXEMPT = [r'^health/$']
+CORS_ALLOW_ALL_ORIGINS = False
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = 31536000
@@ -76,7 +78,10 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 
 # ── Static Files ──────────────────────────────────────
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+}
 
 # ── Logging ───────────────────────────────────────────
 LOGGING = {

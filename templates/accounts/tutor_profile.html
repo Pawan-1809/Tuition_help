@@ -1,6 +1,6 @@
 {% extends 'base.html' %} {% load static %} {% block title %}My Profile |
 Tuition Connect{% endblock %} {% block content %}
-<div class="section" style="padding-top: 100px">
+<div class="section profile-page" style="padding-top: 100px">
   <div class="container" style="max-width: 900px">
     <!-- Profile Header Actions -->
     <div
@@ -41,7 +41,7 @@ Tuition Connect{% endblock %} {% block content %}
           style="padding: 0 var(--space-4); font-size: var(--text-sm)"
         >
           <i data-lucide="alert-circle" style="width: 14px; height: 14px"></i>
-          Draft Mode
+          {% if profile.is_dummy %}Private dummy profile{% else %}Private profile{% endif %}
         </span>
         {% endif %}
 
@@ -67,6 +67,12 @@ Tuition Connect{% endblock %} {% block content %}
       </div>
     </div>
 
+    {% if profile.onboarding_step < 5 %}
+    <p><a class="neu-btn neu-btn-primary" href="{% url 'accounts:onboarding' profile.onboarding_step %}">Continue profile setup</a></p>
+    {% elif profile.teaching_method != 'home' and profile.teaching_method != 'coaching' %}
+    <p><a class="neu-btn" href="{% url 'accounts:onboarding' 3 %}">Choose home tuition or coaching</a></p>
+    {% endif %}
+    {% include 'accounts/recovery_link.html' %}
     <!-- Main Profile Card -->
     <div class="neu-card reveal" style="padding: var(--space-12)">
       <!-- Avatar & Basic Info -->
@@ -97,7 +103,7 @@ Tuition Connect{% endblock %} {% block content %}
           {% else %} {{ profile.user.full_name|first|upper }} {% endif %}
         </div>
 
-        <div style="flex: 1; min-width: 250px">
+        <div style="flex: 1; min-width: min(100%, 250px)">
           <div
             style="
               display: flex;
@@ -128,7 +134,7 @@ Tuition Connect{% endblock %} {% block content %}
               data-lucide="phone"
               style="width: 16px; height: 16px; display: inline"
             ></i>
-            {{ profile.user.phone_number }} {% if profile.whatsapp_number %} |
+            {{ profile.user.phone_number|default:"" }} {% if profile.whatsapp_number %} |
             <i
               data-lucide="message-circle"
               style="width: 16px; height: 16px; display: inline"
@@ -139,7 +145,7 @@ Tuition Connect{% endblock %} {% block content %}
               data-lucide="mail"
               style="width: 16px; height: 16px; display: inline"
             ></i>
-            {{ profile.user.email }}
+            {{ profile.user.email|default:"" }}
           </p>
 
           <p
@@ -149,22 +155,9 @@ Tuition Connect{% endblock %} {% block content %}
               margin-bottom: var(--space-4);
             "
           >
-            {% if profile.teaching_method == 'online' %}
-            <i
-              data-lucide="monitor"
-              style="width: 16px; height: 16px; display: inline"
-            ></i>
-            Online Tutoring {% elif profile.teaching_method == 'offline' %}
-            <i
-              data-lucide="map-pin"
-              style="width: 16px; height: 16px; display: inline"
-            ></i>
-            In-Person Tutoring {% else %}
-            <i
-              data-lucide="repeat"
-              style="width: 16px; height: 16px; display: inline"
-            ></i>
-            Online & In-Person {% endif %} {% if profile.experience_years %} ·
+            {{ profile.teaching_setting_label }}
+            {% if profile.teaching_method == 'coaching' %} · {{ profile.student_count }} students{% endif %}
+            {% if profile.experience_years %} ·
             {{ profile.experience_years }} years experience {% endif %}
           </p>
 
@@ -239,7 +232,7 @@ Tuition Connect{% endblock %} {% block content %}
             LANGUAGES
           </h4>
           <div class="tutor-card-meta">
-            {% for lang in profile.languages.all %}
+            {% for lang in profile.teaching_languages %}
             <span class="tutor-card-tag">{{ lang.name }}</span>
             {% empty %}
             <span
@@ -267,7 +260,7 @@ Tuition Connect{% endblock %} {% block content %}
               data-lucide="map-pin"
               style="width: 14px; height: 14px; display: inline"
             ></i>
-            ADDRESS
+            {% if profile.teaching_method == 'coaching' %}COACHING CENTRE ADDRESS{% else %}TEACHING LOCALITY{% endif %}
           </h4>
           <p style="margin: 0">
             {{ profile.address|default:"Location not added." }}
@@ -325,11 +318,13 @@ Tuition Connect{% endblock %} {% block content %}
           QUALIFICATIONS
         </h4>
         <p style="line-height: 1.8">
-          {{ profile.qualifications|default:"Share your background to stand
-          out." }}
+          {{ profile.qualifications|default:"Share your background to stand out." }}
         </p>
       </div>
 
+      {% if not profile.payment_completed and profile.onboarding_step >= 5 %}
+      <p><a class="neu-btn neu-btn-primary" href="{% url 'payments:checkout' %}">Pay ₹{{ registration_fee }} and publish</a></p>
+      {% endif %}
       <!-- Pricing / Finalize -->
       <div class="neu-divider"></div>
       <div
@@ -346,7 +341,7 @@ Tuition Connect{% endblock %} {% block content %}
           {% if profile.payment_completed %}
           <p style="margin: 0; color: var(--success)">
             <i data-lucide="check-circle" style="width: 16px; height: 16px"></i>
-            Registration fee paid
+            One-time platform registration fee paid
           </p>
           {% else %}
           <p style="margin: 0; color: var(--warning-dark)">
@@ -354,7 +349,7 @@ Tuition Connect{% endblock %} {% block content %}
               data-lucide="alert-triangle"
               style="width: 16px; height: 16px"
             ></i>
-            Registration fee pending
+            One-time platform registration fee pending
           </p>
           {% endif %}
         </div>

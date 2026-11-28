@@ -5,7 +5,10 @@ Auto-create role-specific profiles when a new user is created.
 """
 
 from django.db.models.signals import post_save
+from django.contrib.auth.signals import user_logged_in
+from django.db import transaction
 from django.dispatch import receiver
+from .mail import send_login_welcome
 from .models import User, TutorProfile, ParentProfile
 
 
@@ -19,10 +22,6 @@ def create_user_profile(sender, instance, created, **kwargs):
             ParentProfile.objects.get_or_create(user=instance)
 
 
-@receiver(post_save, sender=User)
-def save_user_profile(sender, instance, **kwargs):
-    """Save the corresponding profile when the user is saved."""
-    if instance.role == User.Role.TUTOR and hasattr(instance, 'tutor_profile'):
-        instance.tutor_profile.save()
-    elif instance.role == User.Role.PARENT and hasattr(instance, 'parent_profile'):
-        instance.parent_profile.save()
+@receiver(user_logged_in, dispatch_uid='accounts.welcome_on_login')
+def welcome_on_login(sender, user, **kwargs):
+    transaction.on_commit(lambda: send_login_welcome(user), robust=True)

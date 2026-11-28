@@ -1,0 +1,6 @@
+{% autoescape off %}Welcome, {{ name }}!
+
+You’ve signed in to Tuition Connect. Open your account at {{ account_url }}
+
+If this sign-in was unexpected, contact {{ support_email }}.
+{% endautoescape %}

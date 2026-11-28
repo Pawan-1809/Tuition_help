@@ -1,0 +1,11 @@
+{% if user.has_usable_password %}
+<div class="recovery-setting">
+  <strong>Password recovery</strong>
+  {% if user.phone_number and user.verified_recovery_phone == user.phone_number %}
+  <span>SMS enabled for {{ user.phone_number }}</span>
+  <a href="{% url 'accounts:enroll_phone' %}">Change recovery number</a>
+  {% else %}
+  <a href="{% url 'accounts:enroll_phone' %}">Verify your mobile number</a>
+  {% endif %}
+</div>
+{% endif %}

@@ -26,10 +26,10 @@ class TutorProfileInline(admin.StackedInline):
             'fields': ('qualifications', 'experience_years', 'bio'),
         }),
         ('Teaching', {
-            'fields': ('address', 'latitude', 'longitude', 'teaching_method', 'subjects', 'languages'),
+            'fields': ('address', 'latitude', 'longitude', 'teaching_method', 'student_count', 'subjects', 'languages'),
         }),
         ('Pricing & Status', {
-            'fields': ('price_per_hour', 'is_published', 'payment_completed', 'onboarding_step'),
+            'fields': ('price_per_hour', 'is_published', 'payment_completed', 'is_dummy', 'onboarding_step'),
         }),
     )
 
@@ -51,7 +51,7 @@ class UserAdmin(BaseUserAdmin):
 
     fieldsets = (
         (None, {'fields': ('email', 'password')}),
-        ('Personal Info', {'fields': ('full_name', 'phone_number', 'avatar_url')}),
+        ('Personal Info', {'fields': ('full_name', 'phone_number', 'postal_code', 'avatar_url')}),
         ('Role & Auth', {'fields': ('role', 'auth_provider')}),
         ('Permissions', {
             'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),

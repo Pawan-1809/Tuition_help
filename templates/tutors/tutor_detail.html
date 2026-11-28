@@ -41,13 +41,8 @@
 
                     <div style="display: flex; gap: var(--space-6); margin-bottom: var(--space-4); color: var(--text-secondary); font-size: var(--text-lg); flex-wrap: wrap;">
                         <span style="display: inline-flex; align-items: center; gap: var(--space-2); background: var(--bg-primary); padding: var(--space-2) var(--space-4); border-radius: var(--radius-full); box-shadow: var(--neu-shadow-inset);">
-                        {% if tutor.teaching_method == 'online' %}
-                            <i data-lucide="monitor"></i> Online Tutoring
-                        {% elif tutor.teaching_method == 'offline' %}
-                            <i data-lucide="map-pin"></i> In-Person Tutoring
-                        {% else %}
-                            <i data-lucide="repeat"></i> Hybrid Mode
-                        {% endif %}
+                        {{ tutor.teaching_setting_label }}
+                        {% if tutor.teaching_method == 'coaching' %} · {{ tutor.student_count }} students{% endif %}
                         </span>
                         
                         {% if tutor.experience_years %}
@@ -70,8 +65,8 @@
                         </a>
                         {% endif %}
                         
-                        {% if tutor.whatsapp_number or tutor.user.phone_number %}
-                        <a href="https://wa.me/{{ tutor.whatsapp_number|default:tutor.user.phone_number }}" target="_blank" class="neu-btn neu-btn-outline" style="justify-content: center; color: #25D366; border-color: rgba(37, 211, 102, 0.4); background: rgba(37, 211, 102, 0.05);" onmouseover="this.style.background='rgba(37, 211, 102, 0.1)'" onmouseout="this.style.background='rgba(37, 211, 102, 0.05)'">
+                        {% if tutor.whatsapp_number %}
+                        <a href="https://wa.me/{{ tutor.whatsapp_number|cut:"+"|cut:" " }}" target="_blank" class="neu-btn neu-btn-outline" style="justify-content: center; color: #25D366; border-color: rgba(37, 211, 102, 0.4); background: rgba(37, 211, 102, 0.05);" onmouseover="this.style.background='rgba(37, 211, 102, 0.1)'" onmouseout="this.style.background='rgba(37, 211, 102, 0.05)'">
                             <i data-lucide="message-circle"></i>
                             <span>WhatsApp</span>
                         </a>
@@ -86,7 +81,7 @@
             </div>
 
             <!-- Compact Grid Info Section -->
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-6); margin-top: var(--space-8); padding-top: var(--space-8); border-top: 1px solid rgba(163, 177, 198, 0.2);">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-6); margin-top: var(--space-8); padding-top: var(--space-8); border-top: 1px solid rgba(163, 177, 198, 0.2);">
                 
                 <!-- Left Column -->
                 <div>
@@ -131,7 +126,7 @@
                             <div>
                                 <h4 style="font-size: var(--text-xs); font-weight: 700; color: var(--text-muted); margin-bottom: var(--space-2); text-transform: uppercase;">Grades Taught</h4>
                                 <div class="tutor-card-meta" style="gap: var(--space-2);">
-                                    <span class="tutor-card-tag" style="background: var(--bg-primary); font-size: 12px; padding: 4px 10px; box-shadow: var(--neu-shadow-sm); color: var(--accent);">{{ tutor.get_grade_level_display }}</span>
+                                    <span class="tutor-card-tag" style="background: var(--bg-primary); font-size: 12px; padding: 4px 10px; box-shadow: var(--neu-shadow-sm); color: var(--accent);">{% if tutor.grade_level == 'college' %}Grade level pending{% else %}{{ tutor.get_grade_level_display }}{% endif %}</span>
                                 </div>
                             </div>
 
@@ -139,7 +134,7 @@
                             <div>
                                 <h4 style="font-size: var(--text-xs); font-weight: 700; color: var(--text-muted); margin-bottom: var(--space-2); text-transform: uppercase;">Languages</h4>
                                 <div class="tutor-card-meta" style="gap: var(--space-2);">
-                                    {% for lang in tutor.languages.all %}
+                                    {% for lang in tutor.teaching_languages %}
                                     <span class="tutor-card-tag" style="background: var(--bg-primary); font-size: 12px; padding: 4px 10px; box-shadow: var(--neu-shadow-sm);">{{ lang.name }}</span>
                                     {% endfor %}
                                 </div>
@@ -148,7 +143,7 @@
                             <!-- Location -->
                             {% if tutor.address %}
                             <div>
-                                <h4 style="font-size: var(--text-xs); font-weight: 700; color: var(--text-muted); margin-bottom: var(--space-2); text-transform: uppercase;">Location</h4>
+                                <h4 style="font-size: var(--text-xs); font-weight: 700; color: var(--text-muted); margin-bottom: var(--space-2); text-transform: uppercase;">{% if tutor.teaching_method == 'coaching' %}Coaching centre address{% else %}Teaching locality{% endif %}</h4>
                                 <p style="font-size: var(--text-sm); line-height: 1.4; margin: 0; color: var(--text-secondary); display: flex; align-items: start; gap: var(--space-2);">
                                     <i data-lucide="map-pin" style="width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px;"></i>
                                     {{ tutor.address }}

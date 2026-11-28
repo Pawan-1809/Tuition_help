@@ -22,7 +22,7 @@ class TuitionSocialAccountAdapter(DefaultSocialAccountAdapter):
             return
 
         email = sociallogin.account.extra_data.get('email')
-        if email:
+        if email and sociallogin.account.extra_data.get('email_verified') is True:
             try:
                 user = User.objects.get(email=email)
                 sociallogin.connect(request, user)
@@ -46,10 +46,3 @@ class TuitionSocialAccountAdapter(DefaultSocialAccountAdapter):
 
         user.save()
         return user
-
-    def get_login_redirect_url(self, request):
-        """Redirect to role selection if role not set."""
-        user = request.user
-        if user.role == User.Role.PARENT and not hasattr(user, 'parent_profile'):
-            return '/accounts/social/signup/'
-        return '/accounts/redirect/'

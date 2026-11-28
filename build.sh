@@ -10,8 +10,6 @@ pip install -r requirements.txt
 echo "Collecting static files..."
 python manage.py collectstatic --no-input
 
-echo "Running migrations..."
+echo "Applying migrations and installing reference data..."
 python manage.py migrate --no-input
-
-echo "Seeding demo data..."
-python manage.py seed_data
+python manage.py seed_data --lookups-only
