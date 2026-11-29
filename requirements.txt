@@ -10,6 +10,7 @@ django-allauth[socialaccount]>=65.0
 
 # ── Media & Files ───────────────────────────
 Pillow>=10.4
+django-storages[s3]>=1.14.6,<2
 whitenoise>=6.7
 
 # ── Filtering & Search ─────────────────────

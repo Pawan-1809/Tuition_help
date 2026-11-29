@@ -28,6 +28,7 @@ staticfiles/
 collected_static/
 
 # Environment variables
+rzp-key*.csv
 .env
 *.env
 !.env.example

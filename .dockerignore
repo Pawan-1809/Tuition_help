@@ -1,6 +1,7 @@
 .git
 .gitignore
 .env
+rzp-key*.csv
 .env.*
 *.env
 __pycache__

@@ -100,6 +100,41 @@ class OTPUtilityTests(TestCase):
 
 
 class RegistrationFlowTests(TestCase):
+    def test_uploaded_photo_is_resized_and_private_until_published(self):
+        from io import BytesIO
+        from tempfile import TemporaryDirectory
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.test import override_settings
+        from PIL import Image
+
+        tutor = User.objects.create_user(email='photo@example.test', role='tutor')
+        self.client.force_login(tutor)
+        source = BytesIO()
+        Image.new('RGB', (1200, 900)).save(source, 'JPEG')
+        photo = SimpleUploadedFile('portrait.jpg', source.getvalue(), content_type='image/jpeg')
+        with TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            response = self.client.post('/accounts/onboarding/1/', {'age': 26, 'gender': 'other', 'profile_photo': photo})
+            self.assertEqual(response.status_code, 302)
+            profile = tutor.tutor_profile
+            profile.refresh_from_db()
+            with profile.profile_photo.open('rb') as saved, Image.open(saved) as image:
+                self.assertEqual(image.format, 'WEBP')
+                self.assertEqual(image.size, (800, 600))
+            url = profile.profile_photo.url
+            self.client.logout()
+            self.assertEqual(self.client.get(url).status_code, 404)
+            remote = {'BACKEND': 'apps.accounts.storage.PrivatePhotoStorage', 'OPTIONS': {
+                'bucket_name': 'private-test', 'access_key': 'fixture', 'secret_key': 'fixture',
+                'endpoint_url': 'https://example.invalid', 'region_name': 'auto', 'signature_version': 's3v4'}}
+            with override_settings(STORAGES={'default': remote}):
+                self.assertEqual(profile.profile_photo.url, url)
+                self.assertEqual(self.client.get(url).status_code, 404)
+                self.client.force_login(tutor)
+                redirect = self.client.get(url)
+                self.assertEqual(redirect.status_code, 302)
+                self.assertIn('X-Amz-Expires=120', redirect.url)
+                self.assertIn('no-store', redirect['Cache-Control'])
+
     def setUp(self):
         self.place = {'label': 'Salt Lake, Kolkata, 700064', 'lat': 22.59, 'lon': 88.41}
         self.location = {'place_0': self.place['label'], 'place_1': signing.dumps(self.place, salt='tuition.place')}

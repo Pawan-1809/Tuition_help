@@ -215,6 +215,15 @@ Services:
 
 ## Deployment Notes
 
+### Heroku
+
+Run one Basic web dyno using the Python buildpack. The `Procfile` starts Daphne and applies migrations and reference data in the release phase. The app uses its existing PostgreSQL database and database sessions. One web process handles HTTP and WebSocket chat.
+
+- Set `DJANGO_SETTINGS_MODULE=config.settings.production`, `DJANGO_SECRET_KEY`, and the existing `DATABASE_URL` in the app's config vars. Set `PUBLIC_SITE_URL=https://tuitionfinder.tech` and include `tuitionfinder.tech`, `www.tuitionfinder.tech` and the assigned Heroku hostname in `DJANGO_ALLOWED_HOSTS`.
+- Add both custom domains in Heroku, point each DNS record at its assigned Heroku DNS target, and enable automatic certificate management.
+- Keep the R2 bucket private. Set `R2_ACCOUNT_ID`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` using credentials scoped to that bucket. Copy existing profile images from the original media volume with their original `profile_photos/...` object keys. Profiles store those keys in PostgreSQL. Django checks profile visibility before issuing a two-minute download link.
+- Set the live Razorpay key pair and webhook signing secret as config vars. Register `https://tuitionfinder.tech/payments/webhook/` for `payment.captured` and `payment.failed` in the live Razorpay dashboard with the same signing secret. For Google sign-in, register `https://tuitionfinder.tech/accounts/google/login/callback/` in the OAuth client.
+
 ### Render
 
 Set the build command to `bash build.sh` and start command to `bash start.sh`. Both scripts apply pending migrations and install subject and language choices. The start script launches Daphne.

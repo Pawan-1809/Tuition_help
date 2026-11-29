@@ -5,10 +5,16 @@ Registration, login, and multi-step onboarding forms.
 """
 
 import re
+from io import BytesIO
+from uuid import uuid4
 
 from django import forms
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import UploadedFile
+from PIL import Image, ImageOps, UnidentifiedImageError
 from .contact_fields import PhoneField, PlaceField, TeachingLanguageField, initial_place, apply_place
 from .models import TutorProfile, ParentProfile
 
@@ -266,6 +272,24 @@ class TutorStep1Form(forms.ModelForm):
         if phone and User.objects.filter(phone_number=phone).exclude(pk=user_id).exists():
             raise forms.ValidationError('This phone number is already used by another account.')
         return phone
+
+    def clean_profile_photo(self):
+        photo = self.cleaned_data.get('profile_photo')
+        if not isinstance(photo, UploadedFile):
+            return photo
+        if not getattr(settings, 'PHOTO_UPLOADS_ENABLED', True):
+            raise forms.ValidationError('Photo storage is being connected. Remove the upload to continue with your initial.')
+        try:
+            with Image.open(photo) as original:
+                if photo.size > 12 * 1024 * 1024 or original.width * original.height > 25_000_000:
+                    raise forms.ValidationError('Choose a photo under 12 MB and 25 megapixels.')
+                original.thumbnail((800, 800), Image.Resampling.LANCZOS)
+                pixels = ImageOps.exif_transpose(original).convert('RGB')
+                encoded = BytesIO()
+                pixels.save(encoded, format='WEBP', quality=82, exif=b'', icc_profile=b'')
+        except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+            raise forms.ValidationError('Choose a readable photo, such as a JPEG, PNG or WebP.')
+        return ContentFile(encoded.getvalue(), name=f'{uuid4().hex}.webp')
 
     def clean(self):
         cleaned_data = super().clean()

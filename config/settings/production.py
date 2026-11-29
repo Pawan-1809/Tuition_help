@@ -5,6 +5,7 @@ PostgreSQL database, Redis cache, security hardened.
 """
 
 import os
+from django.core.exceptions import ImproperlyConfigured
 from .base import *  # noqa: F401, F403
 
 DEBUG = False
@@ -14,7 +15,7 @@ ALLOWED_HOSTS = [
     host.strip() for host in os.getenv('DJANGO_ALLOWED_HOSTS', '').split(',') if host.strip()
 ]
 
-# Trust HTTPS termination at Render proxy.
+# Both Heroku and Render terminate TLS at their routers.
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 USE_X_FORWARDED_HOST = True
 
@@ -82,6 +83,23 @@ STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
     'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
 }
+
+r2_account = os.getenv('R2_ACCOUNT_ID', '').strip()
+r2_options = {
+    'endpoint_url': f'https://{r2_account}.r2.cloudflarestorage.com' if r2_account else '',
+    'bucket_name': os.getenv('R2_BUCKET_NAME', '').strip(),
+    'access_key': os.getenv('R2_ACCESS_KEY_ID', '').strip(),
+    'secret_key': os.getenv('R2_SECRET_ACCESS_KEY', '').strip(),
+}
+if any(r2_options.values()):
+    if not all(r2_options.values()):
+        raise ImproperlyConfigured('Private photo storage requires all four R2 settings.')
+    STORAGES['default'] = {
+        'BACKEND': 'apps.accounts.storage.PrivatePhotoStorage',
+        'OPTIONS': {**r2_options, 'region_name': 'auto', 'signature_version': 's3v4',
+                    'querystring_auth': True, 'file_overwrite': False},
+    }
+PHOTO_UPLOADS_ENABLED = bool(r2_account) or not os.getenv('DYNO')
 
 # ── Logging ───────────────────────────────────────────
 LOGGING = {

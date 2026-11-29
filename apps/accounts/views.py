@@ -395,6 +395,11 @@ def profile_photo(request, filename):
         if request.user.is_staff:
             visible |= Q(pk__isnull=False)
     profile = get_object_or_404(TutorProfile.objects.filter(visible), profile_photo='profile_photos/' + filename)
+    storage = profile.profile_photo.storage
+    if hasattr(storage, 'signed_url'):
+        response = redirect(storage.signed_url(profile.profile_photo.name))
+        response['Cache-Control'] = 'private, no-store'
+        return response
     try:
         photo = profile.profile_photo.open('rb')
         with Image.open(photo) as image:
