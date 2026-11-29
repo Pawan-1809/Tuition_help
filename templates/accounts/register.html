@@ -38,6 +38,12 @@
         </button>
       </form>
 
+      {% if google_login_enabled %}
+      <p style="margin-top: var(--space-4)">
+        <a class="neu-btn" href="{% url 'google_login' %}" style="width: 100%">Continue with Google</a>
+      </p>
+      {% endif %}
+
       <div class="auth-footer">
         <p>
           Already have an account?

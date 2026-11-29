@@ -143,13 +143,15 @@ LOGIN_URL = '/accounts/login/'
 LOGIN_REDIRECT_URL = '/accounts/redirect/'
 LOGOUT_REDIRECT_URL = '/'
 
-GOOGLE_LOGIN_ENABLED = bool(os.getenv('GOOGLE_CLIENT_ID', '').endswith('.apps.googleusercontent.com') and os.getenv('GOOGLE_CLIENT_SECRET'))
+GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '').strip()
+GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '').strip()
+GOOGLE_LOGIN_ENABLED = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
 
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
         'APP': {
-            'client_id': os.getenv('GOOGLE_CLIENT_ID', ''),
-            'secret': os.getenv('GOOGLE_CLIENT_SECRET', ''),
+            'client_id': GOOGLE_CLIENT_ID,
+            'secret': GOOGLE_CLIENT_SECRET,
         },
         'SCOPE': ['profile', 'email'],
         'AUTH_PARAMS': {'access_type': 'online'},
@@ -190,7 +192,7 @@ SITE_CONTACT = {
     'source_url': 'https://github.com/Pawan-1809/Tuition_help',
 }
 
-PUBLIC_SITE_URL = (os.getenv('PUBLIC_SITE_URL') or os.getenv('RENDER_EXTERNAL_URL') or 'http://localhost:8000').rstrip('/')
+PUBLIC_SITE_URL = (os.getenv('PUBLIC_SITE_URL') or 'http://localhost:8000').rstrip('/')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL') or 'Tuition Connect <findtutor.support@gmail.com>'
 GMAIL_CLIENT_ID = os.getenv('GMAIL_CLIENT_ID', '')
 GMAIL_CLIENT_SECRET = os.getenv('GMAIL_CLIENT_SECRET', '')

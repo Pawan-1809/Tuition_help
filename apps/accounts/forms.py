@@ -235,7 +235,6 @@ _QUALIFICATION_ALIASES = {
 class TutorStep1Form(forms.ModelForm):
     """Step 1: Personal Information."""
 
-    phone_number = PhoneField(label='Phone number', required=False)
     whatsapp_number = PhoneField(label='WhatsApp number', required=False)
     same_as_phone = forms.BooleanField(label='Use my phone number for WhatsApp', required=False)
     age = forms.IntegerField(min_value=18, max_value=80, widget=forms.NumberInput(attrs=NEUMORPHIC_INPUT))
@@ -255,9 +254,6 @@ class TutorStep1Form(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if self.instance and self.instance.pk and self.instance.user_id:
             user = self.instance.user
-            if user.phone_number:
-                self.fields['phone_number'].initial = user.phone_number
-                self.fields['phone_number'].disabled = True
             if self.instance.whatsapp_number:
                 self.fields['whatsapp_number'].initial = self.instance.whatsapp_number
             if user.phone_number and self.instance.whatsapp_number and user.phone_number == self.instance.whatsapp_number:
@@ -265,13 +261,6 @@ class TutorStep1Form(forms.ModelForm):
         if self.is_bound and self['same_as_phone'].value():
             self.fields['whatsapp_number'].disabled = True
             self.fields['whatsapp_number'].initial = None
-
-    def clean_phone_number(self):
-        phone = self.cleaned_data.get('phone_number')
-        user_id = self.instance.user_id if self.instance else None
-        if phone and User.objects.filter(phone_number=phone).exclude(pk=user_id).exists():
-            raise forms.ValidationError('This phone number is already used by another account.')
-        return phone
 
     def clean_profile_photo(self):
         photo = self.cleaned_data.get('profile_photo')
@@ -294,18 +283,15 @@ class TutorStep1Form(forms.ModelForm):
     def clean(self):
         cleaned_data = super().clean()
         if cleaned_data.get('same_as_phone'):
-            if cleaned_data.get('phone_number'):
-                cleaned_data['whatsapp_number'] = cleaned_data['phone_number']
-            elif 'phone_number' not in self.errors:
-                self.add_error('phone_number', 'Enter a phone number to use it for WhatsApp.')
+            phone = self.instance.user.phone_number if self.instance and self.instance.user_id else None
+            if phone:
+                cleaned_data['whatsapp_number'] = phone
+            else:
+                self.add_error('same_as_phone', 'Add a mobile number to your account before using it for WhatsApp.')
         return cleaned_data
 
     def save(self, commit=True):
         profile = super().save(commit=False)
-        phone = self.cleaned_data.get('phone_number')
-        if commit and phone and not profile.user.phone_number:
-            profile.user.phone_number = phone
-            profile.user.save(update_fields=['phone_number'])
         profile.whatsapp_number = self.cleaned_data.get('whatsapp_number') or ''
         if commit:
             profile.save()

@@ -85,7 +85,18 @@
                     </div>
                 </div>
 
-                {% include 'accounts/contact_pair.html' with phone=form.phone_number details=form %}
+                <div class="form-group">
+                    <label>Mobile number</label>
+                    <p class="helptext">{{ request.user.phone_number|default:"No mobile number added" }}</p>
+                </div>
+                <div class="form-group whatsapp-contact">
+                    <label for="{{ form.whatsapp_number.auto_id }}_1">WhatsApp number (optional)</label>
+                    <label class="contact-match">{{ form.same_as_phone }} Use my mobile number for WhatsApp</label>
+                    <div class="wa-field-wrapper">{{ form.whatsapp_number }}</div>
+                    {{ form.whatsapp_number.errors }}
+                    {{ form.same_as_phone.errors }}
+                    <small class="helptext">Students and parents can use this number to contact you.</small>
+                </div>
 
                 {% elif step == 2 %}
                 {# ── Step 2: Qualifications dropdown + extra details ── #}

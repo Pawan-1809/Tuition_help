@@ -109,7 +109,9 @@ def register_view(request):
 
     return render(request, 'accounts/register.html', {
         'user_form': user_form,
-        'role_form': role_form, 'registration_fee': settings.RAZORPAY_REGISTRATION_FEE,
+        'role_form': role_form,
+        'registration_fee': settings.RAZORPAY_REGISTRATION_FEE,
+        'google_login_enabled': settings.GOOGLE_LOGIN_ENABLED,
     })
 
 

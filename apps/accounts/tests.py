@@ -156,7 +156,6 @@ class RegistrationFlowTests(TestCase):
         self.assertTrue(user.tutor_profile.is_dummy)
         self.assertRedirects(self.client.get('/accounts/onboarding/4/'), '/accounts/onboarding/1/', fetch_redirect_response=False)
         self.client.post('/accounts/onboarding/1/', {'age': 26, 'gender': 'other',
-                                                     'phone_number_0': 'IN', 'phone_number_1': '9876543210',
                                                      'whatsapp_number_0': 'IN', 'whatsapp_number_1': '9876543210'})
         self.client.post('/accounts/onboarding/2/', {'qualifications': 'M.Sc.', 'experience_years': 2, 'bio': 'x' * 900})
         preference = {'teaching_method': 'coaching', 'subjects': ['Mathematics'], 'grade_level': 'competitive',
@@ -209,7 +208,6 @@ class RegistrationFlowTests(TestCase):
         self.client.force_login(user)
         response = self.client.post('/accounts/onboarding/1/', {
             'age': 29, 'gender': 'female',
-            'phone_number_0': 'IN', 'phone_number_1': '9876500000',
             'same_as_phone': 'on',
             'whatsapp_number_0': 'IN', 'whatsapp_number_1': '',
         })
@@ -218,6 +216,8 @@ class RegistrationFlowTests(TestCase):
         profile.refresh_from_db()
         self.assertEqual(profile.whatsapp_number, '+919876500000')
         self.assertFalse(bool(profile.profile_photo))
+
+        self.assertNotContains(self.client.get('/accounts/onboarding/1/'), 'name="phone_number_0"')
 
         response = self.client.post('/accounts/onboarding/2/', {
             'qualifications': 'B.Sc.', 'extra_qualifications': 'Physics Honours', 'experience_years': 4, 'bio': 'Clear concepts.'

@@ -15,7 +15,7 @@ ALLOWED_HOSTS = [
     host.strip() for host in os.getenv('DJANGO_ALLOWED_HOSTS', '').split(',') if host.strip()
 ]
 
-# Both Heroku and Render terminate TLS at their routers.
+# The Heroku router terminates TLS before forwarding requests to Daphne.
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 USE_X_FORWARDED_HOST = True
 
