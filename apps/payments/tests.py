@@ -22,8 +22,8 @@ class TutorPaymentTests(TestCase):
         self.profile.subjects.add(Subject.objects.create(name='Maths'))
         self.profile.languages.add(Language.objects.get(code='hi'))
         self.payment = Payment.objects.create(user=user, tutor_profile=self.profile, razorpay_order_id='order_example',
-                                              amount=49, metadata={'key_id': 'rzp_live_fixture'})
-        self.entity = {'order_id': 'order_example', 'id': 'pay_example', 'status': 'captured', 'amount': 4900, 'currency': 'INR'}
+                                              amount=1, metadata={'key_id': 'rzp_live_fixture'})
+        self.entity = {'order_id': 'order_example', 'id': 'pay_example', 'status': 'captured', 'amount': 100, 'currency': 'INR'}
 
     def webhook(self, event='payment.captured', **fields):
         payload = json.dumps({'event': event, 'payload': {'payment': {'entity': {**self.entity, **fields}}}}).encode()
@@ -31,7 +31,7 @@ class TutorPaymentTests(TestCase):
         return self.client.post('/payments/webhook/', payload, content_type='application/json', HTTP_X_RAZORPAY_SIGNATURE=signature)
 
     def test_order_reuse_and_real_checkout(self):
-        self.assertContains(self.client.get('/payments/checkout/'), 'Pay ₹49 with Razorpay')
+        self.assertContains(self.client.get('/payments/checkout/'), 'Pay ₹1 with Razorpay')
         self.assertEqual(self.client.post('/payments/checkout/').json()['order_id'], 'order_example')
         self.assertEqual(Payment.objects.count(), 1)
         self.assertRedirects(self.client.get('/payments/success/'), '/accounts/profile/')
@@ -43,9 +43,9 @@ class TutorPaymentTests(TestCase):
         for _ in range(2):
             response = self.client.post('/payments/checkout/')
             self.assertEqual(response.json()['order_id'], 'order_new')
-            self.assertEqual(response.json()['amount'], 4900)
+            self.assertEqual(response.json()['amount'], 100)
         gateway.assert_called_once()
-        self.assertEqual(gateway.call_args.args[0], 49)
+        self.assertEqual(gateway.call_args.args[0], 1)
         self.payment.refresh_from_db()
         self.assertEqual(self.payment.amount, 499)
 

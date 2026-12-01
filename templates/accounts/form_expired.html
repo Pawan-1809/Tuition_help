@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Refresh your form{% endblock %}
+{% block content %}
+<div class="flow-shell"><section class="flow-card">
+  <h1>Open a fresh form</h1>
+  <p>Your browser could not confirm this submission. Allow cookies for Tuition Connect and reopen the form to continue.</p>
+  {% if request.path == '/accounts/register/' or request.path == '/accounts/signup/' %}
+    <a class="neu-btn neu-btn-primary" href="{% url 'accounts:register' %}">Return to signup</a>
+  {% elif request.user.is_authenticated %}
+    <a class="neu-btn neu-btn-primary" href="{% url 'accounts:redirect_after_login' %}">Return to my account</a>
+  {% else %}
+    <a class="neu-btn neu-btn-primary" href="{% url 'accounts:login' %}">Return to sign in</a>
+  {% endif %}
+</section></div>
+{% endblock %}

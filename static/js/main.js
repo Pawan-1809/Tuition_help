@@ -1,3 +1,21 @@
+function initSelects(root) {
+    // Select2 Initialisation
+    if (typeof jQuery !== 'undefined' && typeof jQuery.fn.select2 !== 'undefined') {
+        jQuery(root).find('.neu-select-multiple[data-tags="true"]').not('.select2-hidden-accessible').select2({width: '100%', tags: true});
+        jQuery(root).find('.neu-select-multiple:not([data-tags="true"])').not('.select2-hidden-accessible').select2({
+            placeholder: "Select options",
+            allowClear: true,
+            width: '100%',
+            tags: false
+        });
+        jQuery(root).find('.country-select').not('.select2-hidden-accessible').select2({width: '100%', minimumResultsForSearch: 0});
+        jQuery(root).find('.neu-select:not(.country-select)').not('.select2-hidden-accessible').select2({
+            minimumResultsForSearch: Infinity,
+            width: '100%'
+        });
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
 
     // Initialise Lucide Icons
@@ -5,36 +23,23 @@ document.addEventListener('DOMContentLoaded', () => {
         lucide.createIcons();
     }
 
-    // Select2 Initialisation
-    if (typeof jQuery !== 'undefined' && typeof jQuery.fn.select2 !== 'undefined') {
-        jQuery('.neu-select-multiple[data-tags="true"]').select2({width: '100%', tags: true});
-        jQuery('.neu-select-multiple:not([data-tags="true"])').select2({
-            placeholder: "Select options",
-            allowClear: true,
-            width: '100%',
-            tags: false
-        });
-        jQuery('.country-select').select2({width: '100%', minimumResultsForSearch: 0});
-        jQuery('.neu-select:not(.country-select)').select2({
-            minimumResultsForSearch: Infinity,
-            width: '100%'
+    initSelects(document);
+    if (window.jQuery) {
+        jQuery(document).on('select2:open select2:close', () => {
+            queueMicrotask(() => document.documentElement.classList.toggle('dropdown-open', Boolean(document.querySelector('.select2-dropdown'))));
         });
     }
-    if (typeof Lenis !== 'undefined' && matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
-        const lenis = new Lenis({duration: 1.2});
-        if (typeof gsap !== 'undefined' && typeof ScrollTrigger !== 'undefined') {
-            gsap.registerPlugin(ScrollTrigger);
-            lenis.on('scroll', ScrollTrigger.update);
-            gsap.ticker.add(time => lenis.raf(time * 1000));
-        } else {
-            function frame(time) {
-                lenis.raf(time);
-                requestAnimationFrame(frame);
-            }
-            requestAnimationFrame(frame);
-        }
-    }
-
+    document.addEventListener('wheel', event => {
+        const menu = event.target.closest('.select2-dropdown');
+        if (!menu) return;
+        const list = menu.querySelector('.select2-results__options');
+        if (!list) return;
+        if (event.ctrlKey || !event.deltaY) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? list.clientHeight : 1;
+        list.scrollTop += event.deltaY * unit;
+    }, {passive:false, capture:true});
     // Nav Scroll Effect
     const navbar = document.getElementById('navbar');
     if (navbar) {

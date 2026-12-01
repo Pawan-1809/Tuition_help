@@ -36,7 +36,7 @@ def chat_with_tutor(request, tutor_id):
 @login_required
 def chat_room(request, thread_id):
     thread = get_object_or_404(request.user.chat_threads, id=thread_id)
-    messages = thread.messages.all().order_by('created_at')
+    messages = thread.messages.all().order_by('pk')
     
     other_user = thread.participants.exclude(id=request.user.id).first()
 

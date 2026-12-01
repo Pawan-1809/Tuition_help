@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Edit profile photo{% endblock %}
+{% block content %}
+<div class="flow-shell"><section class="flow-card">
+  <a href="{% url 'accounts:profile' %}" class="flow-back">Back to my profile</a>
+  <h1>Edit profile photo</h1>
+  {% if uploads_enabled %}
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <div class="form-group">{{ form.profile_photo.label_tag }}{{ form.profile_photo }}{{ form.profile_photo.errors }}</div>
+    <button class="neu-btn neu-btn-primary">Save photo</button>
+  </form>
+  {% else %}<p>Photo uploads are temporarily unavailable. Your profile shows your initial.</p>{% endif %}
+</section></div>
+{% endblock %}

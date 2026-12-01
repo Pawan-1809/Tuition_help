@@ -99,7 +99,7 @@ if any(r2_options.values()):
         'OPTIONS': {**r2_options, 'region_name': 'auto', 'signature_version': 's3v4',
                     'querystring_auth': True, 'file_overwrite': False},
     }
-PHOTO_UPLOADS_ENABLED = bool(r2_account) or not os.getenv('DYNO')
+PHOTO_DATABASE_STORAGE = bool(os.getenv('DYNO')) and not r2_account
 
 # ── Logging ───────────────────────────────────────────
 LOGGING = {

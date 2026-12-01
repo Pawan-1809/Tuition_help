@@ -1,0 +1,28 @@
+<section class="flow-card" id="onboarding-panel" data-user="{{ request.user.pk }}" data-stage="{{ step }}" data-url="{% url 'accounts:onboarding' step %}">
+  {% include 'accounts/progress.html' %}
+  <h1 tabindex="-1">{{ step_title }}</h1>
+  <form method="post" action="{% url 'accounts:onboarding' step %}" id="onboarding-form">
+    {% csrf_token %}{{ form.non_field_errors }}
+    {% for field in form %}
+      {% if step == 2 and field.name == 'phone_number' %}
+        {% include 'accounts/contact_pair.html' with phone=field details=form %}
+      {% elif field.name != 'whatsapp_number' and field.name != 'same_as_phone' %}
+        <div class="form-group" data-field="{{ field.name }}">
+        {% if field.name == 'setting' %}<fieldset><legend>{{ field.label }}</legend>{{ field }}</fieldset>
+        {% else %}{{ field.label_tag }}{{ field }}{% endif %}
+        {{ field.errors }}
+        </div>
+      {% endif %}
+    {% endfor %}
+    <div class="flow-actions">
+      {% if step > 1 %}<a class="neu-btn" href="{% url 'accounts:onboarding' step|add:'-1' %}" data-flow-back>Back</a>{% endif %}
+      <button class="neu-btn neu-btn-primary" type="submit">{% if profile.onboarding_step >= 5 %}Save changes{% elif step == 4 %}Review payment{% else %}Continue{% endif %}</button>
+    </div>
+    <small class="flow-status" role="status"></small>
+  </form>
+  {% if preview_form %}
+    <template data-flow-preview>
+      {% include 'accounts/onboarding_panel.html' with form=preview_form step=preview_step screen=preview_screen step_title=preview_title preview_form=None %}
+    </template>
+  {% endif %}
+</section>

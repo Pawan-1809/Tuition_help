@@ -1,56 +1,21 @@
-<!-- prettier-ignore -->
 {% extends 'base.html' %}
 {% load static %}
-
-{% block title %}Create Account{% endblock %}
-
+{% block title %}Create account{% endblock %}
 {% block content %}
-<div class="auth-page">
-  <div class="auth-container">
-    <div class="auth-card">
-      <div class="auth-logo">
-        <div class="auth-logo-icon">
-          <i data-lucide="user-plus"></i>
-        </div>
-        <h2>Create Account</h2>
-        <p>Find a tutor or create your teaching profile.</p>
-      </div>
-
-      <form method="post" id="register-form">
-        {% csrf_token %}
-
-        {{ user_form.non_field_errors }}
-        {% include 'accounts/registration_fields.html' %}
-        {% for field in user_form %}
-          {% if field.name == 'password1' or field.name == 'password2' %}
-          <div class="form-group">{{ field.label_tag }} {{ field }} {{ field.errors }}</div>
-          {% endif %}
-        {% endfor %}
-
-        <button
-          type="submit"
-          class="neu-btn neu-btn-primary neu-btn-lg"
-          style="width: 100%"
-          id="register-submit"
-        >
-          <i data-lucide="arrow-right" style="width: 20px; height: 20px"></i>
-          <span>Create Account</span>
-        </button>
-      </form>
-
-      {% if google_login_enabled %}
-      <p style="margin-top: var(--space-4)">
-        <a class="neu-btn" href="{% url 'google_login' %}" style="width: 100%">Continue with Google</a>
-      </p>
-      {% endif %}
-
-      <div class="auth-footer">
-        <p>
-          Already have an account?
-          <a href="{% url 'accounts:login' %}">Sign in</a>
-        </p>
-      </div>
-    </div>
-  </div>
-</div>
+<div class="flow-shell"><section class="flow-card">
+  {% include 'accounts/progress.html' %}
+  <h1>Create your account</h1>
+  {% if google_login_enabled %}
+    <a class="neu-btn google-action" href="{% url 'google_login' %}">Continue with Google</a>
+    <div class="flow-divider">or use email</div>
+  {% endif %}
+  <form method="post" id="register-form" data-token-url="{% url 'accounts:form_token' %}">{% csrf_token %}
+    {{ user_form.non_field_errors }}
+    {% for field in user_form %}<div class="form-group">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+    <button type="submit" class="neu-btn neu-btn-primary" id="register-submit">Create account</button>
+    <small data-form-status role="status"></small>
+  </form>
+  <p class="flow-foot">Already registered? <a href="{% url 'accounts:login' %}">Sign in</a></p>
+</section></div>
 {% endblock %}
+{% block extra_js %}<script defer src="{% static 'js/auth-form.js' %}"></script>{% endblock %}

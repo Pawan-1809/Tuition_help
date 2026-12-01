@@ -8,6 +8,9 @@
       <span>Tuition<span class="text-gradient">Connect</span></span>
     </a>
 
+    {% if user.is_authenticated %}
+    <a class="mobile-inbox" href="{% url 'chat:inbox' %}" aria-label="Inbox"><i data-lucide="mail"></i><span class="inbox-count" data-unread hidden></span></a>
+    {% endif %}
     <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">
       <span></span>
       <span></span>
@@ -23,7 +26,7 @@
       </a>
       <a href="{% url 'chat:inbox' %}" class="nav-link" id="nav-inbox">
         <i data-lucide="message-square" style="width: 16px; height: 16px"></i>
-        <span>Inbox</span>
+        <span>Inbox</span><span class="inbox-count" data-unread aria-live="polite" hidden></span>
       </a>
       <a href="{% url 'accounts:logout' %}" class="nav-link" id="nav-logout">
         <i data-lucide="log-out" style="width: 16px; height: 16px"></i>

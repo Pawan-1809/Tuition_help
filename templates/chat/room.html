@@ -46,7 +46,7 @@
         <!-- Chat Area -->
         <div id="chat-messages" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-4); padding-right: var(--space-2); margin-bottom: var(--space-4);">
             {% for msg in chat_messages %}
-            <div style="display: flex; flex-direction: column; {% if msg.sender == request.user %}align-items: flex-end;{% else %}align-items: flex-start;{% endif %}">
+            <div data-message-id="{{ msg.pk }}" style="display: flex; flex-direction: column; {% if msg.sender == request.user %}align-items: flex-end;{% else %}align-items: flex-start;{% endif %}">
                 <div style="max-width: 70%; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); {% if msg.sender == request.user %}background: var(--accent-gradient); color: white; border-bottom-right-radius: 4px;{% else %}background: var(--bg-card); color: var(--text-primary); border-bottom-left-radius: 4px; box-shadow: var(--neu-shadow-sm);{% endif %}">
                     {{ msg.text }}
                 </div>
@@ -88,12 +88,55 @@
     // Setup websocket connection
     const wsScheme = window.location.protocol === "https:" ? "wss" : "ws";
     const wsUrl = wsScheme + '://' + window.location.host + '/ws/chat/' + threadId + '/';
-    const chatSocket = new WebSocket(wsUrl);
+    let chatSocket, reconnectTimer, reconnectDelay = 1000, active = true;
+    let resumed = false;
     const sendButton = document.getElementById('chat-submit');
     const chatStatus = document.getElementById('chat-status');
-    chatSocket.onopen = () => { sendButton.disabled = false; chatStatus.textContent = ''; };
-    chatSocket.onmessage = function(e) {
+    let latestVisible = Number(chatContainer.querySelector('[data-message-id]:last-of-type')?.dataset.messageId || 0);
+    let confirmedThrough = latestVisible;
+    function acknowledge() {
+        if (resumed && document.visibilityState === 'visible' && latestVisible && chatSocket.readyState === WebSocket.OPEN) {
+            chatSocket.send(JSON.stringify({read_through: latestVisible}));
+        }
+    }
+    document.addEventListener('visibilitychange', acknowledge);
+    function connectRoom() {
+        if (!active || (chatSocket && chatSocket.readyState < WebSocket.CLOSING)) return;
+        resumed = false;
+        const socket = new WebSocket(wsUrl);
+        chatSocket = socket;
+        const resumeAfter = confirmedThrough;
+        chatSocket.onopen = () => {
+            reconnectDelay = 1000;
+            chatSocket.send(JSON.stringify({resume_after: resumeAfter}));
+        };
+        chatSocket.onmessage = showMessage;
+        chatSocket.onclose = event => {
+            if (socket !== chatSocket) return;
+            sendButton.disabled = true;
+            if (!active || event.code === 4403) return;
+            chatStatus.textContent = 'Reconnecting…';
+            clearTimeout(reconnectTimer);
+            reconnectTimer = setTimeout(connectRoom, reconnectDelay);
+            reconnectDelay = Math.min(30000, 2 * reconnectDelay);
+        };
+    }
+    window.addEventListener('online', connectRoom);
+    window.addEventListener('pageshow', () => { active = true; connectRoom(); });
+    window.addEventListener('pagehide', () => { active = false; clearTimeout(reconnectTimer); chatSocket?.close(); });
+    connectRoom();
+    function showMessage(e) {
         const data = JSON.parse(e.data);
+        if (e.currentTarget !== chatSocket) return;
+        if (data.type === 'chat.resumed') {
+            resumed = true;
+            confirmedThrough = latestVisible;
+            sendButton.disabled = false;
+            chatStatus.textContent = '';
+            acknowledge();
+            return;
+        }
+        if (!Number.isInteger(data.id) || chatContainer.querySelector('[data-message-id="' + data.id + '"]')) return;
         
         // Remove empty state if present
         const alert = document.getElementById('no-messages-alert');
@@ -101,6 +144,7 @@
 
         // Create new message element
         const msgDiv = document.createElement('div');
+        msgDiv.dataset.messageId = data.id;
         const isMine = data.sender_id == currentUserId;
         
         msgDiv.style.display = 'flex';
@@ -111,14 +155,15 @@
         bubble.className = isMine ? 'chat-bubble mine' : 'chat-bubble';
         bubble.textContent = data.message;
         msgDiv.appendChild(bubble);
-        chatContainer.appendChild(msgDiv);
+        const next = data.id < latestVisible
+            ? [...chatContainer.children].find(row => Number(row.dataset.messageId) > data.id)
+            : null;
+        chatContainer.insertBefore(msgDiv, next || null);
+        latestVisible = Math.max(latestVisible, data.id);
+        if (resumed) confirmedThrough = latestVisible;
+        if (!isMine) acknowledge();
         scrollToBottom();
-    };
-
-    chatSocket.onclose = function(e) {
-        sendButton.disabled = true;
-        chatStatus.textContent = 'Disconnected. Refresh to reconnect.';
-    };
+    }
 
 
     document.getElementById('chat-input').onkeyup = function(e) {

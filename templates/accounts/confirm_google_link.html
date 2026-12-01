@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Connect Google to your account{% endblock %}
+{% block content %}
+<div class="flow-shell"><section class="flow-card">
+  <h1>Connect Google to your account</h1>
+  <p>You already have a Tuition Connect account for <strong>{{ email }}</strong>. Confirm your password once to use either sign-in method.</p>
+  <form method="post" data-token-url="{% url 'accounts:form_token' %}">
+    {% csrf_token %}
+    <div class="form-group">{{ form.password.label_tag }}{{ form.password }}{{ form.password.errors }}</div>
+    <button class="neu-btn neu-btn-primary" type="submit">Connect Google and sign in</button>
+    <small data-form-status role="status"></small>
+  </form>
+  <p class="flow-foot"><a href="{% url 'accounts:start_reset' %}">Forgot your password?</a></p>
+</section></div>
+{% endblock %}
+{% block extra_js %}<script defer src="{% static 'js/auth-form.js' %}"></script>{% endblock %}

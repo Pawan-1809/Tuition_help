@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Google sign-in interrupted{% endblock %}
+{% block content %}
+<div class="flow-shell"><section class="flow-card">
+  <h1>Google sign-in was interrupted</h1>
+  <p>Start again in this browser to open a fresh sign-in session.</p>
+  <a class="neu-btn neu-btn-primary" href="{% url 'google_login' %}">Try Google again</a>
+  <a class="flow-back" href="{% url 'accounts:login' %}">Sign in with email</a>
+</section></div>
+{% endblock %}

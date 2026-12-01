@@ -1,4 +1,4 @@
-document.querySelectorAll('.contact-pair').forEach(pair => {
+function initContactPair(pair) {
     const form = pair.closest('form');
     const fields = form.elements;
     const toggle = fields.same_as_phone;
@@ -29,4 +29,5 @@ document.querySelectorAll('.contact-pair').forEach(pair => {
     fields.phone_number_1.addEventListener('input', update);
     if (window.jQuery) jQuery(fields.phone_number_0).on('change', update);
     update();
-});
+}
+document.querySelectorAll('.contact-pair').forEach(initContactPair);

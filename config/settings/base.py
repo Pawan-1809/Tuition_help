@@ -55,6 +55,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    'apps.accounts.middleware.CanonicalSignInMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -140,12 +141,13 @@ ACCOUNT_LOGOUT_ON_GET = True
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None
 
 LOGIN_URL = '/accounts/login/'
+CSRF_FAILURE_VIEW = 'apps.accounts.views.csrf_failure'
 LOGIN_REDIRECT_URL = '/accounts/redirect/'
 LOGOUT_REDIRECT_URL = '/'
 
 GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '').strip()
 GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '').strip()
-GOOGLE_LOGIN_ENABLED = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
+GOOGLE_LOGIN_ENABLED = GOOGLE_CLIENT_ID.endswith('.apps.googleusercontent.com') and bool(GOOGLE_CLIENT_SECRET)
 
 SOCIALACCOUNT_PROVIDERS = {
     'google': {
@@ -154,12 +156,15 @@ SOCIALACCOUNT_PROVIDERS = {
             'secret': GOOGLE_CLIENT_SECRET,
         },
         'SCOPE': ['profile', 'email'],
+        'OAUTH_PKCE_ENABLED': True,
+        'EMAIL_AUTHENTICATION': True,
         'AUTH_PARAMS': {'access_type': 'online'},
     }
 }
 
 SOCIALACCOUNT_ADAPTER = 'apps.accounts.adapters.TuitionSocialAccountAdapter'
 SOCIALACCOUNT_AUTO_SIGNUP = True
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
 SOCIALACCOUNT_LOGIN_ON_GET = True
 
 

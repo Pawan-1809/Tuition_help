@@ -1,0 +1,6 @@
+<div class="flow-progress" aria-label="Registration progress">
+  <span>Step {{ screen }} of 6</span>
+  <ol aria-label="Onboarding steps">
+    {% for n in "123456"|make_list %}<li class="{% if forloop.counter <= screen %}filled{% endif %}" {% if forloop.counter == screen %}aria-current="step"{% endif %}><span class="sr-only">Step {{ n }}</span></li>{% endfor %}
+  </ol>
+</div>

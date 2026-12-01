@@ -62,6 +62,24 @@ def checkout_view(request):
                                      'email': request.user.email or ''}})
 
 
+@login_required
+@require_POST
+@transaction.atomic
+def skip_payment(request):
+    profile = get_object_or_404(TutorProfile.objects.select_for_update(), user=request.user, user__role='tutor')
+    if profile.payment_completed:
+        return redirect('accounts:profile')
+    step = profile.next_required_step
+    if step < 5:
+        return redirect('accounts:onboarding', step=min(profile.onboarding_step, step))
+    profile.is_dummy = True
+    profile.is_published = False
+    profile.onboarding_step = 5
+    profile.save(update_fields=['is_dummy', 'is_published', 'onboarding_step'])
+    messages.success(request, 'Your private test profile is ready.')
+    return redirect('accounts:profile')
+
+
 @transaction.atomic
 def record_capture(payment, entity):
     profile = TutorProfile.objects.select_for_update().filter(pk=payment.tutor_profile_id, user_id=payment.user_id).first()

@@ -2,6 +2,7 @@
 {% block title %}Publish tutor profile{% endblock %}
 {% block content %}
 <div class="checkout-page"><div class="checkout-card">
+  {% include 'accounts/progress.html' with screen=6 %}
   <h1>Publish your tutor profile</h1>
   <p>One-time platform registration fee</p>
   <div class="checkout-amount">₹{{ amount }}</div>
@@ -13,6 +14,10 @@
   {% else %}
     <p>Checkout is temporarily unavailable. Your profile is saved privately. Return here to publish when payments are available.</p>
   {% endif %}
+  <form method="post" action="{% url 'payments:skip' %}" class="skip-payment">
+    {% csrf_token %}<button class="neu-btn" type="submit">Create Dummy Account (Skip Payment)</button>
+    <small>Your test profile stays private. You can pay later to appear in search.</small>
+  </form>
   <p id="checkout-status" role="status"></p>
   <a href="{% url 'accounts:profile' %}">Back to my profile</a>
 </div></div>

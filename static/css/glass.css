@@ -1,0 +1,78 @@
+/* Shared surfaces and controls for the tutor directory, account flow and inbox. */
+:root {
+  --bg-primary: #edf2fa;
+  --bg-card: #f7f9fd;
+  --text-primary: #18233e;
+  --text-secondary: #3c4c68;
+  --text-muted: #4b5c77;
+  --accent-primary: #5140ad;
+  --accent-gradient: linear-gradient(115deg,#5440b4,#4154ab 64%,#116f85);
+  --neu-shadow: 0 10px 28px rgba(40,54,99,.09);
+  --neu-shadow-sm: 0 2px 9px rgba(40,54,99,.08);
+}
+body {
+  color: var(--text-primary);
+  background: radial-gradient(ellipse at 10% 4%,#dfdcfb,transparent 42rem),
+              radial-gradient(ellipse at 100% 20%,#d5f1f2,transparent 40rem),#f2f5fb;
+}
+.navbar, .navbar.scrolled {background:rgba(248,250,255,.94);border-bottom:1px solid #d5dcec}
+:is(.auth-card,.onboarding-card,.checkout-card,.neu-card,.tutor-card,.flow-card) {
+  background:rgba(252,253,255,.91);border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 12px 36px rgba(38,51,90,.09);
+}
+@supports (backdrop-filter:blur(5px)) {
+  .navbar, .flow-card {backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+  .flow-card {background:rgba(255,255,255,.79)}
+}
+.flow-shell {width:min(100%,38rem);margin-inline:auto;padding:5.1rem .85rem 1.8rem}
+.flow-card {padding:clamp(1.1rem,4vw,2rem);border-radius:1.35rem;overflow-wrap:anywhere}
+.flow-card h1,.checkout-card h1 {font:700 clamp(1.65rem,5vw,2.3rem)/1.12 var(--font-display);letter-spacing:-.035em;margin:0 0 1.25rem;color:#18233e}
+.flow-progress {display:grid;gap:.5rem;margin-bottom:1.25rem}
+.flow-progress span:first-child {font-size:.79rem;font-weight:650;color:#504593}
+.flow-progress ol {list-style:none;display:flex;gap:.3rem;padding:0;margin:0}
+.flow-progress li {flex:1;height:4px;background:#d8ddec;border-radius:2rem}
+.flow-progress li.filled {background:#5955b8}
+.flow-progress li[aria-current] {background:linear-gradient(90deg,#5955b8,#16858f)}
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.flow-card fieldset {border:0;padding:0;margin:0;min-width:0}
+.flow-card .form-group {margin:0 0 1rem}
+.flow-card :is(.form-group > label,legend) {display:block;font-size:.88rem;text-transform:none;letter-spacing:normal;color:#31405c;font-weight:620;margin-bottom:.4rem}
+.flow-card :is(.neu-input,.neu-select,.neu-textarea,.neu-select-multiple),.auth-card .neu-input {
+  width:100%;background:#fff;border:1px solid #aab7cc;border-radius:.72rem;box-shadow:none;min-height:46px;padding:.65rem .8rem;color:#18233e;font-size:1rem;
+}
+.flow-card textarea {min-height:5rem}
+.flow-card :is(input,textarea,select):focus-visible, :is(.neu-btn,.flow-back):focus-visible {outline:3px solid #5951ba;outline-offset:2px}
+.flow-card .neu-btn,.checkout-card .neu-btn,.auth-card .neu-btn {min-height:46px;border-radius:.78rem}
+.flow-card button[type=submit],.flow-card .google-action,.skip-payment button {width:100%}
+.flow-card .google-action,.flow-actions a,.skip-payment button {background:#fff;color:#343557;border:1px solid #b6bfd3;box-shadow:none}
+.flow-card .flow-actions {display:flex;gap:.75rem;margin-top:1.15rem}
+.flow-actions a {flex:0 0 auto}
+.flow-card .flow-actions button {flex:1}
+.flow-actions button:active,.google-action:active {transform:translateY(1px)}
+.flow-status:not(:empty) {display:block;margin-top:.5rem}
+.flow-divider {display:flex;gap:.8rem;align-items:center;justify-content:center;margin:1rem 0;color:#536279;font-size:.85rem}
+.flow-divider::before,.flow-divider::after {content:"";height:1px;flex:1;background:#cbd2e2}
+.flow-foot {text-align:center;font-size:.9rem;margin:1.1rem 0 0}
+.flow-card [data-field=setting] label {display:flex;align-items:center;gap:.7rem;padding:.65rem .8rem;min-height:48px;border:1px solid #b7c3d3;background:#fff;border-radius:.7rem;margin:.3rem 0;cursor:pointer}
+.flow-card [data-field=setting] label:has(input:checked) {border-color:#6657bc;background:#f1edff;color:#392f78}
+.flow-card input[type=radio],.flow-card input[type=checkbox] {accent-color:#5544aa}
+.flow-card .contact-match {min-height:44px;display:flex;align-items:center;gap:.55rem}
+.flow-card .select2-selection {background:#fff!important;box-shadow:none!important;border:1px solid #aab7cc!important;min-height:46px}
+.select2-results__options,.select2-dropdown,.place-results {overscroll-behavior-y:contain;touch-action:pan-y}
+.select2-results__options {max-height:min(45dvh,18rem)!important;overflow-y:auto}
+.select2-results__option {padding:.65rem .8rem}
+html.dropdown-open {overflow:hidden;overscroll-behavior:none}
+html:has(.flow-shell) {scroll-behavior:auto}
+.errorlist {color:#963443;list-style:none;margin:.35rem 0;padding:0;font-size:.9rem}
+.flow-back,.flow-foot a {display:inline-flex;align-items:center;min-height:44px;color:#44348e}
+.skip-payment {margin:1rem 0}.skip-payment small {display:block;margin:.55rem 0;color:var(--text-muted)}
+.inbox-count {display:inline-grid;place-items:center;background:#49329d;color:white;border-radius:2rem;min-width:1.35rem;padding:0 .35rem;font:700 .75rem/1.4rem var(--font-display)}
+.mobile-inbox {display:none}
+@media(max-width:768px){
+  .nav-container {gap:.55rem}.mobile-inbox {display:inline-flex;align-items:center;gap:.3rem;min-height:44px;padding:.35rem;margin-left:auto;color:#35325d}
+  .nav-toggle,.nav-links .nav-link {min-height:44px}
+  .nav-links.open {background:#f8faff}
+  .auth-page,.onboarding-page,.checkout-page {padding:5rem .85rem 1.8rem;min-height:0}
+}
+@media(min-width:769px){.flow-shell{padding-top:6.25rem;padding-bottom:3rem}.flow-card{border-radius:1.65rem}}
+@media(prefers-reduced-motion:reduce){.flow-shell *, .nav-link{transition:none!important;animation:none!important}}

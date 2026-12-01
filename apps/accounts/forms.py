@@ -4,7 +4,6 @@ Account Forms
 Registration, login, and multi-step onboarding forms.
 """
 
-import re
 from io import BytesIO
 from uuid import uuid4
 
@@ -52,11 +51,11 @@ class LoginForm(forms.Form):
         label='Email Address',
         widget=forms.TextInput(attrs={
             **NEUMORPHIC_INPUT,
-            'placeholder': 'your@email.com',
+            'placeholder': 'your@email.com', 'autocomplete': 'username',
         }),
     )
     password = forms.CharField(
-        label='Password',
+        label='Password', strip=False,
         widget=forms.PasswordInput(attrs={
             **NEUMORPHIC_INPUT,
             'placeholder': 'Your password', 'autocomplete': 'current-password',
@@ -80,76 +79,23 @@ class OTPVerifyForm(forms.Form):
     )
 
 
-class RoleSelectionForm(forms.Form):
-    """Registration details shared by email, mobile and Google sign-up."""
-    whatsapp_number = PhoneField(label='WhatsApp number', required=False)
-    same_as_phone = forms.BooleanField(label='Use my phone number for WhatsApp', required=False)
-    place = PlaceField(label='Your locality', required=False,
-                       help_text='Search or use GPS. You can finish this later. Tutors should choose a public teaching area.')
-    postal_code = forms.RegexField(r'^[A-Za-z0-9][A-Za-z0-9 -]{0,11}$', max_length=12, required=False,
-                                  label='PIN / postal code (optional)', widget=forms.TextInput(attrs={
-                                      **NEUMORPHIC_INPUT, 'autocomplete': 'postal-code', 'placeholder': 'e.g. 700064'}))
-    is_dummy = forms.BooleanField(required=False, label='Create a private dummy tutor ID')
-    role = forms.ChoiceField(
-        choices=[
-            ('tutor', 'I am a Tutor'),
-            ('parent', 'I am a Parent/Student'),
-        ],
-        widget=forms.RadioSelect(attrs={'class': 'neu-radio'}),
-    )
-
-
-    def __init__(self, *args, verified_phone=None, **kwargs):
-        super().__init__(*args, **kwargs)
-        if verified_phone:
-            self.fields['phone_number'] = PhoneField(label='Verified mobile number', disabled=True, initial=verified_phone)
-        if self.is_bound and (self.data.get('role') != 'tutor' or self['same_as_phone'].value()):
-            self.fields['whatsapp_number'].disabled = True
-
-    def clean_postal_code(self):
-        code = self.cleaned_data['postal_code'].strip().upper()
-        region = self.data.get('phone_number_0') or self.initial.get('phone_region')
-        if code and region == 'IN' and not re.fullmatch(r'[1-9][0-9]{5}', code):
-            raise forms.ValidationError('Enter a six-digit Indian PIN code.')
-        return code
-
-
-class SocialRoleForm(RoleSelectionForm):
-    phone_number = PhoneField(label='Mobile number')
-
-    def clean_phone_number(self):
-        number = self.cleaned_data['phone_number']
-        if User.objects.filter(phone_number=number).exists():
-            raise forms.ValidationError('This number already belongs to an account.')
-        return number
-
-
 class UserRegistrationForm(forms.ModelForm):
     """Email-based registration form."""
     email = forms.EmailField(widget=forms.EmailInput(attrs={**NEUMORPHIC_INPUT, 'autocomplete': 'email'}))
-    phone_number = PhoneField(label='Mobile number')
     password1 = forms.CharField(
-        label='Password',
+        label='Password', strip=False,
         widget=forms.PasswordInput(attrs={
             **NEUMORPHIC_INPUT,
             'placeholder': 'Create a strong password', 'autocomplete': 'new-password',
         }),
     )
-    password2 = forms.CharField(
-        label='Confirm Password',
-        widget=forms.PasswordInput(attrs={
-            **NEUMORPHIC_INPUT,
-            'placeholder': 'Confirm your password', 'autocomplete': 'new-password',
-        }),
-    )
-
     class Meta:
         model = User
-        fields = ['full_name', 'email', 'phone_number']
+        fields = ['full_name', 'email']
         widgets = {
             'full_name': forms.TextInput(attrs={
                 **NEUMORPHIC_INPUT,
-                'placeholder': 'Your full name',
+                'placeholder': 'Your full name', 'autocomplete': 'name',
             }),
             'email': forms.EmailInput(attrs={
                 **NEUMORPHIC_INPUT,
@@ -167,9 +113,7 @@ class UserRegistrationForm(forms.ModelForm):
         cleaned_data = super().clean()
         self.instance.full_name = cleaned_data.get('full_name', '')
         self.instance.email = cleaned_data.get('email', '')
-        p1, p2 = cleaned_data.get('password1'), cleaned_data.get('password2')
-        if p1 and p2 and p1 != p2:
-            raise forms.ValidationError('Passwords do not match.')
+        p1 = cleaned_data.get('password1')
         if p1:
             validate_password(p1, self.instance)
         return cleaned_data
@@ -232,35 +176,11 @@ _QUALIFICATION_ALIASES = {
 }
 
 
-class TutorStep1Form(forms.ModelForm):
-    """Step 1: Personal Information."""
-
-    whatsapp_number = PhoneField(label='WhatsApp number', required=False)
-    same_as_phone = forms.BooleanField(label='Use my phone number for WhatsApp', required=False)
-    age = forms.IntegerField(min_value=18, max_value=80, widget=forms.NumberInput(attrs=NEUMORPHIC_INPUT))
-    gender = forms.ChoiceField(choices=TutorProfile.Gender.choices, widget=forms.Select(attrs=NEUMORPHIC_SELECT))
-
+class ProfilePhotoForm(forms.ModelForm):
     class Meta:
         model = TutorProfile
-        fields = ['age', 'gender', 'profile_photo']
-        widgets = {
-            'profile_photo': forms.ClearableFileInput(attrs={
-                'class': 'neu-file-input',
-                'accept': 'image/*',
-            }),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        if self.instance and self.instance.pk and self.instance.user_id:
-            user = self.instance.user
-            if self.instance.whatsapp_number:
-                self.fields['whatsapp_number'].initial = self.instance.whatsapp_number
-            if user.phone_number and self.instance.whatsapp_number and user.phone_number == self.instance.whatsapp_number:
-                self.fields['same_as_phone'].initial = True
-        if self.is_bound and self['same_as_phone'].value():
-            self.fields['whatsapp_number'].disabled = True
-            self.fields['whatsapp_number'].initial = None
+        fields = ['profile_photo']
+        widgets = {'profile_photo': forms.ClearableFileInput(attrs={'class': 'neu-file-input', 'accept': 'image/*'})}
 
     def clean_profile_photo(self):
         photo = self.cleaned_data.get('profile_photo')
@@ -280,22 +200,61 @@ class TutorStep1Form(forms.ModelForm):
             raise forms.ValidationError('Choose a readable photo, such as a JPEG, PNG or WebP.')
         return ContentFile(encoded.getvalue(), name=f'{uuid4().hex}.webp')
 
-    def clean(self):
-        cleaned_data = super().clean()
-        if cleaned_data.get('same_as_phone'):
-            phone = self.instance.user.phone_number if self.instance and self.instance.user_id else None
-            if phone:
-                cleaned_data['whatsapp_number'] = phone
-            else:
-                self.add_error('same_as_phone', 'Add a mobile number to your account before using it for WhatsApp.')
-        return cleaned_data
+class TeachingLocationForm(forms.Form):
+    setting = forms.ChoiceField(label='How will you use Tuition Connect?', widget=forms.RadioSelect,
+                                choices=[('home', 'Home tutor'), ('coaching', 'Coaching teacher'), ('parent', 'Find a tutor')])
+    city = forms.CharField(label='Teaching city', max_length=120, required=False,
+                           widget=forms.TextInput(attrs={**NEUMORPHIC_INPUT, 'autocomplete': 'address-level2', 'placeholder': 'e.g. Kolkata'}))
+    coaching_address_line = forms.CharField(label='Complete coaching address', max_length=180, required=False,
+        widget=forms.Textarea(attrs={**NEUMORPHIC_TEXTAREA, 'rows': 2, 'autocomplete': 'street-address',
+                                     'placeholder': 'Building, street, locality and PIN code'}))
 
-    def save(self, commit=True):
-        profile = super().save(commit=False)
-        profile.whatsapp_number = self.cleaned_data.get('whatsapp_number') or ''
-        if commit:
-            profile.save()
-        return profile
+    def __init__(self, *args, allow_parent=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not allow_parent:
+            self.fields['setting'].choices = TutorProfile.TeachingMethod.choices
+
+    def clean(self):
+        data = super().clean()
+        setting = data.get('setting')
+        if setting in ('home', 'coaching') and not data.get('city'):
+            self.add_error('city', 'Enter the city where you teach.')
+        if setting == 'coaching' and not data.get('coaching_address_line'):
+            self.add_error('coaching_address_line', 'Enter the complete address of your coaching centre.')
+        return data
+
+
+class TutorContactForm(forms.ModelForm):
+    phone_number = PhoneField(label='Mobile number')
+    whatsapp_number = PhoneField(label='WhatsApp number', required=False)
+    same_as_phone = forms.BooleanField(label='Same as mobile number', required=False)
+    age = forms.IntegerField(min_value=18, max_value=80, widget=forms.NumberInput(attrs=NEUMORPHIC_INPUT))
+    gender = forms.ChoiceField(choices=TutorProfile.Gender.choices, widget=forms.Select(attrs=NEUMORPHIC_SELECT))
+
+    class Meta:
+        model = TutorProfile
+        fields = ['age', 'gender', 'grade_level', 'whatsapp_number']
+        widgets = {'grade_level': forms.Select(attrs=NEUMORPHIC_SELECT)}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        user = self.instance.user
+        self.initial.update(phone_number=user.phone_number, same_as_phone=bool(user.phone_number and user.phone_number == self.instance.whatsapp_number))
+        self.fields['phone_number'].disabled = bool(user.phone_number and (user.auth_provider == 'phone' or user.verified_recovery_phone))
+        if self.is_bound and self['same_as_phone'].value():
+            self.fields['whatsapp_number'].disabled = True
+
+    def clean_phone_number(self):
+        number = self.cleaned_data['phone_number']
+        if User.objects.filter(phone_number=number).exclude(pk=self.instance.user_id).exists():
+            raise forms.ValidationError('This mobile number is already linked to an account.')
+        return number
+
+    def clean(self):
+        data = super().clean()
+        if data.get('same_as_phone'):
+            data['whatsapp_number'] = data.get('phone_number')
+        return data
 
 
 class TutorStep2Form(forms.ModelForm):
@@ -362,44 +321,26 @@ class ProfileLocationForm(forms.ModelForm):
         return super().save(commit=commit)
 
 
-class TutorStep3Form(ProfileLocationForm):
-    teaching_method = forms.ChoiceField(label='Teaching setting', choices=[('', 'Choose a setting')] + TutorProfile.TeachingMethod.choices,
-                                       widget=forms.Select(attrs={'class': 'neu-input'}))
-    student_count = forms.IntegerField(label='Number of students at your coaching centre', min_value=1, max_value=100000,
+class TeachingDetailsForm(TutorStep2Form):
+    student_count = forms.IntegerField(label='Students at your coaching centre', min_value=1, max_value=100000,
                                        required=False, widget=forms.NumberInput(attrs=NEUMORPHIC_INPUT))
-    place = PlaceField(label='Teaching locality',
-                       help_text='Choose an area you teach in or use current location. This address appears on your public profile.')
     languages = TeachingLanguageField(label='Teaching language')
 
-    class Meta:
-        model = TutorProfile
-        fields = ['teaching_method', 'place', 'coaching_address_line', 'student_count', 'grade_level', 'subjects', 'languages']
-        labels = {'coaching_address_line': 'Coaching centre name, building or landmark (optional)'}
-        widgets = {
-            'coaching_address_line': forms.TextInput(attrs={**NEUMORPHIC_INPUT, 'placeholder': 'e.g. Bright Classes, 2nd floor, near City Library'}),
-            'grade_level': forms.Select(attrs=NEUMORPHIC_SELECT),
-            'subjects': forms.SelectMultiple(attrs={**NEUMORPHIC_SELECT_MULTIPLE, 'data-tags': 'true'}),
-        }
+    class Meta(TutorStep2Form.Meta):
+        fields = ['qualifications', 'extra_qualifications', 'experience_years',
+                  'subjects', 'languages', 'student_count', 'bio']
+        widgets = {**TutorStep2Form.Meta.widgets, 'grade_level': forms.Select(attrs=NEUMORPHIC_SELECT),
+                   'subjects': forms.SelectMultiple(attrs={**NEUMORPHIC_SELECT_MULTIPLE, 'data-tags': 'true'})}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        if self.instance.grade_level == 'college':
-            self.fields['grade_level'].choices = [('', 'Choose a grade')] + TutorProfile.GradeLevel.choices
-            self.initial['grade_level'] = ''
         self.fields['subjects'].required = True
         self.fields['subjects'].queryset = self.fields['subjects'].queryset.filter(is_active=True)
-        self.fields['subjects'].label = 'Subjects (select or add)'
-
-
-    def clean(self):
-        data = super().clean()
-        if data.get('teaching_method') == TutorProfile.TeachingMethod.COACHING:
-            if not data.get('student_count'):
-                self.add_error('student_count', 'Enter the number of students at your coaching centre.')
+        self.fields['subjects'].label = 'Subjects'
+        if self.instance.teaching_method == 'coaching':
+            self.fields['student_count'].required = True
         else:
-            data['student_count'] = None
-            data['coaching_address_line'] = ''
-        return data
+            del self.fields['student_count']
 
 
 class TutorStep4Form(forms.ModelForm):

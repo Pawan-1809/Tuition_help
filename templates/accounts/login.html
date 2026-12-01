@@ -1,85 +1,24 @@
-{% extends 'base.html' %} {% load static %} {% block title %}Login{% endblock %}
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Sign in{% endblock %}
 {% block content %}
-<div class="auth-page">
-  <div class="auth-container">
-    <div class="auth-card">
-      <div class="auth-logo">
-        <div class="auth-logo-icon">
-          <i data-lucide="log-in"></i>
-        </div>
-        <h2>Welcome Back</h2>
-        <p>Sign in to your Tuition Connect account</p>
-      </div>
-
-      <!-- Email Password Form -->
-      <form method="post">
-        {% csrf_token %} {% if messages %}
-        <div class="messages" style="margin-bottom: var(--space-4)">
-          {% for message in messages %}
-          <div
-            class="neu-badge neu-badge-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}"
-            style="
-              width: 100%;
-              justify-content: center;
-              padding: var(--space-3);
-              margin-bottom: gap-2;
-            "
-          >
-            {{ message }}
-          </div>
-          {% endfor %}
-        </div>
-        {% endif %} {% if form.non_field_errors %}
-        <div
-          class="neu-badge neu-badge-danger"
-          style="
-            width: 100%;
-            justify-content: center;
-            padding: var(--space-3);
-            margin-bottom: var(--space-4);
-          "
-        >
-          {{ form.non_field_errors }}
-        </div>
-        {% endif %}
-
-        <div class="form-group" style="margin-bottom: var(--space-4)">
-          {{ form.login.label_tag }} {{ form.login }} {% if form.login.errors %}
-          <span style="color: red; font-size: 0.8rem"
-            >{{ form.login.errors.0 }}</span
-          >
-          {% endif %}
-        </div>
-
-        <!-- prettier-ignore -->
-        <div class="form-group" style="margin-bottom: var(--space-6)">
-          {{ form.password.label_tag }}
-          {{ form.password }}
-          <a class="password-help" href="{% url 'accounts:start_reset' %}">Forgot your password?</a>
-          {% if form.password.errors %}
-          <span style="color: red; font-size: 0.8rem">{{ form.password.errors.0 }}</span>
-          {% endif %}
-        </div>
-
-        <button
-          type="submit"
-          class="neu-btn neu-btn-primary"
-          style="width: 100%; margin-bottom: var(--space-4)"
-        >
-          <i data-lucide="log-in" style="width: 20px; height: 20px"></i>
-          <span>Log In</span>
-        </button>
-      </form>
-
-      {% if google_login_enabled %}<p><a class="neu-btn" href="{% url 'google_login' %}">Continue with Google</a></p>{% endif %}
-      {% if phone_login_enabled %}<p><a href="{% url 'accounts:phone_login' %}">Sign in with a mobile number</a></p>{% endif %}
-      <div class="auth-footer" style="margin-top: var(--space-6)">
-        <p>
-          Don't have an account?
-          <a href="{% url 'accounts:register' %}">Sign up for free</a>
-        </p>
-      </div>
-    </div>
-  </div>
-</div>
+<div class="flow-shell"><section class="flow-card">
+  <h1>Welcome back</h1>
+  {% if google_login_enabled %}
+    <a class="neu-btn google-action" href="{% url 'google_login' %}">Continue with Google</a>
+    <div class="flow-divider">or use email</div>
+  {% endif %}
+  <form method="post" data-token-url="{% url 'accounts:form_token' %}">
+    {% csrf_token %}{{ form.non_field_errors }}
+    {% for field in form %}
+      <div class="form-group">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
+    {% endfor %}
+    <a class="flow-back" href="{% url 'accounts:start_reset' %}">Forgot your password?</a>
+    <button class="neu-btn neu-btn-primary" type="submit">Log in</button>
+    <small data-form-status role="status"></small>
+  </form>
+  {% if phone_login_enabled %}<p class="flow-foot"><a href="{% url 'accounts:phone_login' %}">Sign in with a mobile number</a></p>{% endif %}
+  <p class="flow-foot">New here? <a href="{% url 'accounts:register' %}">Create an account</a></p>
+</section></div>
 {% endblock %}
+{% block extra_js %}<script defer src="{% static 'js/auth-form.js' %}"></script>{% endblock %}

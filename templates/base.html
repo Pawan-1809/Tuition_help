@@ -38,6 +38,7 @@
     <link rel="stylesheet" href="{% static 'css/base.css' %}" />
     <link rel="stylesheet" href="{% static 'css/components.css' %}" />
     <link rel="stylesheet" href="{% static 'css/mobile.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/glass.css' %}">
     {% block extra_css %}{% endblock %}
   </head>
   <body>
@@ -90,14 +91,17 @@
     <!-- Libraries -->
     <script defer src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
+
+    {% if request.path == '/' %}
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
+    {% endif %}
 
     <!-- Main JS -->
     <script defer src="{% static 'js/main.js' %}"></script>
     <script defer src="{% static 'js/places.js' %}"></script>
     <script defer src="{% static 'js/contact.js' %}"></script>
+    {% if request.user.is_authenticated %}<script defer src="{% static 'js/inbox.js' %}"></script>{% endif %}
     {% block extra_js %}{% endblock %}
   </body>
 </html>

@@ -41,6 +41,7 @@ class User(AbstractBaseUser, PermissionsMixin):
         'authentication provider', max_length=10,
         choices=AuthProvider.choices, default=AuthProvider.EMAIL
     )
+    needs_role_selection = models.BooleanField(default=False)
     avatar_url = models.URLField('avatar URL', blank=True, null=True)
 
     is_active = models.BooleanField('active', default=True)
@@ -114,8 +115,8 @@ class TutorProfile(models.Model):
     class GradeLevel(models.TextChoices):
         ALL = 'all', 'All Levels'
         ELEMENTARY = 'elementary', 'Elementary (K-5)'
-        MIDDLE = 'middle', 'Middle School (6-8)'
-        HIGH = 'high', 'High School (9-12)'
+        MIDDLE = 'middle', 'Grades 6–10'
+        HIGH = 'high', 'Grades 9–12'
         COMPETITIVE = 'competitive', 'Competitive exams'
 
     user = models.OneToOneField(
@@ -138,6 +139,7 @@ class TutorProfile(models.Model):
     bio = models.TextField('bio', blank=True, help_text='Short description about the tutor')
 
     address = models.TextField('address', blank=True)
+    city = models.CharField(max_length=120, blank=True)
     coaching_address_line = models.CharField(max_length=180, blank=True)
     latitude = models.FloatField('latitude', null=True, blank=True)
     longitude = models.FloatField('longitude', null=True, blank=True)
@@ -196,14 +198,15 @@ class TutorProfile(models.Model):
 
     @property
     def next_required_step(self):
-        if not self.age or not self.gender:
+        legacy_place = bool(self.address and self.latitude is not None and self.longitude is not None)
+        if (self.teaching_method not in self.TeachingMethod.values or not (self.city or legacy_place)
+                or (self.teaching_method == self.TeachingMethod.COACHING
+                    and not (self.coaching_address_line or legacy_place))):
             return 1
-        if not self.qualifications.strip():
+        if not self.age or not self.gender or (not self.user.phone_number and not legacy_place):
             return 2
-        if (not self.address or self.latitude is None or self.longitude is None
-                or self.teaching_method not in self.TeachingMethod.values
+        if (not self.qualifications.strip() or self.grade_level not in self.GradeLevel.values
                 or (self.teaching_method == self.TeachingMethod.COACHING and not self.student_count)
-                or self.grade_level not in self.GradeLevel.values
                 or not self.subjects.exists() or not self.languages.filter(code__in=('en', 'hi')).exists()):
             return 3
         if not self.price_per_hour or self.price_per_hour <= 0:
@@ -235,6 +238,13 @@ class TutorProfile(models.Model):
     def language_list(self):
         """Comma-separated list of language names."""
         return ', '.join(self.languages.values_list('name', flat=True))
+
+
+class TutorPhotoData(models.Model):
+    """Private, compressed portraits for deployments without an object store."""
+
+    profile = models.OneToOneField(TutorProfile, primary_key=True, on_delete=models.CASCADE)
+    image = models.BinaryField()
 
 
 class ParentProfile(models.Model):

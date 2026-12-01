@@ -24,7 +24,7 @@ Tuition Connect{% endblock %} {% block content %}
           style="background: var(--bg-card)"
         >
           <i data-lucide="message-square" style="width: 18px; height: 18px"></i>
-          <span>Inbox</span>
+          <span>Inbox</span><span class="inbox-count" data-unread hidden></span>
         </a>
 
         {% if profile.is_published %}
@@ -70,8 +70,10 @@ Tuition Connect{% endblock %} {% block content %}
     {% if profile.onboarding_step < 5 %}
     <p><a class="neu-btn neu-btn-primary" href="{% url 'accounts:onboarding' profile.onboarding_step %}">Continue profile setup</a></p>
     {% elif profile.teaching_method != 'home' and profile.teaching_method != 'coaching' %}
-    <p><a class="neu-btn" href="{% url 'accounts:onboarding' 3 %}">Choose home tuition or coaching</a></p>
+    <p><a class="neu-btn" href="{% url 'accounts:onboarding' 1 %}">Choose home tuition or coaching</a></p>
     {% endif %}
+    <a class="neu-btn" href="{% url 'accounts:edit_photo' %}">Edit profile photo</a>
+    <a class="neu-btn" href="{% url 'accounts:onboarding' 1 %}">Edit teaching location</a>
     {% include 'accounts/recovery_link.html' %}
     <!-- Main Profile Card -->
     <div class="neu-card reveal" style="padding: var(--space-12)">
@@ -94,7 +96,7 @@ Tuition Connect{% endblock %} {% block content %}
           data-photo-name="{{ profile.user.full_name }}"
           data-photo-initial="{{ profile.user.full_name|first|upper }}"
           data-photo-src="{% if profile.profile_photo %}{{ profile.profile_photo.url }}{% endif %}"
-          data-photo-edit-url="{% url 'accounts:onboarding' step=1 %}"
+          data-photo-edit-url="{% url 'accounts:edit_photo' %}"
           title="Click to view full photo"
         >
           {% if profile.profile_photo %}
@@ -131,7 +133,7 @@ Tuition Connect{% endblock %} {% block content %}
               </h2>
             </div>
             <a
-              href="{% url 'accounts:onboarding' step=1 %}"
+              href="{% url 'accounts:onboarding' step=2 %}"
               class="neu-btn neu-btn-sm"
               title="Edit Personal Info"
             >
@@ -291,7 +293,7 @@ Tuition Connect{% endblock %} {% block content %}
       >
         <h3 style="font-size: var(--text-lg); margin: 0">About & Experience</h3>
         <a
-          href="{% url 'accounts:onboarding' step=2 %}"
+          href="{% url 'accounts:onboarding' step=3 %}"
           class="neu-btn neu-btn-sm"
           title="Edit Experience"
         >
